@@ -1,0 +1,22 @@
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    var settings = {
+        validClass: "is-valid",
+        errorClass: "is-invalid"
+    };
+    $.validator.setDefaults(settings);
+    $.validator.unobtrusive.options = settings;
+
+    // Türkçe ondalık ayırıcı (virgül) desteği
+    function trNumber(value) {
+        return parseFloat(String(value).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+    }
+    $.validator.methods.number = function (value, element) {
+        return this.optional(element) || /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)?(?:,\d+)?$/.test(value);
+    };
+    $.validator.methods.range = function (value, element, param) {
+        var v = trNumber(value);
+        return this.optional(element) || (v >= param[0] && v <= param[1]);
+    };
+</script>

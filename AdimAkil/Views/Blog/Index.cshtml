@@ -1,0 +1,44 @@
+@model List<BlogPost>
+@{
+    ViewData["Title"] = "Blog";
+    var tags = ViewBag.Tags as List<string> ?? new();
+    var active = ViewBag.ActiveTag as string;
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">📚 AdımAkıl Blog</span>
+        <h1>Yola çıkmadan önce bir adım düşün</h1>
+        <p class="mb-0">Kiralama rehberleri, karavan rotaları, elektrikli araç ipuçları.</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container">
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a asp-action="Index" class="chip-link @(string.IsNullOrEmpty(active) ? "active" : "")">Tümü</a>
+            @foreach (var t in tags)
+            {
+                <a asp-action="Index" asp-route-tag="@t" class="chip-link @(active == t ? "active" : "")">@t</a>
+            }
+        </div>
+        <div class="row g-4">
+            @foreach (var p in Model)
+            {
+                <div class="col-md-6 col-lg-4 reveal">
+                    <a class="blog-card" asp-action="Detail" asp-route-id="@p.Slug">
+                        <div class="blog-cover">@if (!string.IsNullOrEmpty(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Title" /> } else { <span>@p.CoverEmoji</span> }</div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between small text-muted"><span class="tag">@p.Tag</span><span>@p.CreatedAt.ToString("dd MMMM yyyy")</span></div>
+                            <h5 class="mt-2">@p.Title</h5>
+                            <p class="text-muted small mb-2">@p.Summary</p>
+                            <span class="small text-muted">👁️ @p.ViewCount · ✍️ @p.Author</span>
+                        </div>
+                    </a>
+                </div>
+            }
+            @if (!Model.Any())
+            {
+                <div class="col-12"><div class="empty-state"><div class="empty-icon">📝</div><h4>Henüz yazı yok</h4></div></div>
+            }
+        </div>
+    </div>
+</section>

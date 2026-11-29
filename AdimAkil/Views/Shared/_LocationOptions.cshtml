@@ -1,0 +1,10 @@
+@model List<Location>
+@foreach (var group in Model.GroupBy(l => l.Type).OrderBy(g => g.Key == "Havalimanı" ? 0 : 1))
+{
+    <optgroup label="@(group.Key == "Havalimanı" ? "✈️ Havalimanları" : "🏢 Şehir Ofisleri")">
+        @foreach (var l in group.OrderBy(x => x.City).ThenBy(x => x.Name))
+        {
+            <option value="@l.Id" data-city="@l.City">@(l.Name + (string.IsNullOrEmpty(l.Code) ? "" : $" ({l.Code})"))</option>
+        }
+    </optgroup>
+}

@@ -1,0 +1,49 @@
+@model Car
+@{
+    var query = ViewData["Query"] as string ?? string.Empty;
+    var detailUrl = Url.Action("Detail", "Cars", new { id = Model.Id }) + query;
+}
+<div class="col-sm-6 col-lg-4 col-xl-3 reveal">
+    <article class="car-card h-100">
+        <a href="@detailUrl" class="car-card-visual" style="--car-color:@Model.ColorHex">
+            @if (Model.IsFeatured)
+            {
+                <span class="car-badge">⭐ Öne çıkan</span>
+            }
+            <span class="car-cat">@Model.Category?.Icon @Model.Category?.Name</span>
+            <partial name="_CarVisual" model="Model" />
+        </a>
+        <div class="car-card-body">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="car-brand">@Model.Brand?.Name</div>
+                    <h3 class="car-model"><a href="@detailUrl">@Model.Model</a></h3>
+                </div>
+                <span class="year-pill">@Model.Year</span>
+            </div>
+            <div class="color-row">
+                <span class="color-dot" style="background:@Model.ColorHex"></span>@Model.Color
+            </div>
+            <ul class="spec-list">
+                <li title="Yakıt">@Lookups.FuelIcon(Model.FuelType) @Model.FuelType</li>
+                <li title="Vites">⚙️ @Model.Transmission</li>
+                <li title="Koltuk">💺 @Model.Seats</li>
+                @if (Model.SleepingCapacity.HasValue)
+                {
+                    <li title="Yatak">🛏️ @Model.SleepingCapacity</li>
+                }
+                else
+                {
+                    <li title="Bavul">🧳 @Model.Luggage</li>
+                }
+            </ul>
+            <div class="car-card-footer">
+                <div>
+                    <span class="price">@Model.DailyPrice.ToString("N0") ₺</span><span class="per">/gün</span>
+                    <div class="min-age">Min. @Model.MinDriverAge yaş · @Model.MinLicenseYears yıl ehliyet</div>
+                </div>
+                <a href="@detailUrl" class="btn btn-aa btn-sm">Kirala</a>
+            </div>
+        </div>
+    </article>
+</div>

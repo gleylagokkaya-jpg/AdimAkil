@@ -1,0 +1,38 @@
+@model ReservationLookupViewModel
+@{
+    ViewData["Title"] = "Rezervasyon Sorgula";
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">🔎 Aktif rezervasyon kontrolü</span>
+        <h1>Rezervasyonun ne durumda?</h1>
+        <p class="mb-0">Rezervasyon kodun ve e-posta adresinle sorgula. Sonuç sayfa yenilenmeden gelir.</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container" style="max-width:860px">
+        <form id="lookupForm" class="lookup-card" asp-action="Lookup" method="post">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label asp-for="Code" class="form-label"></label>
+                    <input asp-for="Code" class="form-control text-uppercase" placeholder="AA-XXXXXX" required />
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" placeholder="ornek@mail.com" required />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-aa w-100">Sorgula</button>
+                </div>
+            </div>
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="small text-muted mt-3 mb-0">💡 Demo için: <a href="#" id="fillDemo">demo@adimakil.com</a> hesabına ait bir kod ile deneyebilir ya da <a asp-controller="Account" asp-action="Login">giriş yapıp</a> tüm rezervasyonlarını görebilirsin.</p>
+            }
+        </form>
+        <div id="lookupResult" class="mt-4"></div>
+    </div>
+</section>
+@section Scripts {
+    <script>AA.initLookup('#lookupForm', '#lookupResult');</script>
+}

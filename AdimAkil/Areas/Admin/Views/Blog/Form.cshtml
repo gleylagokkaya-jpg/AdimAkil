@@ -1,0 +1,60 @@
+@model BlogPost
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Blog Yazısı" : "Blog Yazısını Düzenle";
+}
+<div class="admin-card">
+    <form asp-action="@(isNew ? "Add" : "Edit")" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Id" />
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Tag" class="form-label"></label>
+                <input asp-for="Tag" class="form-control" placeholder="Rehber" list="tagList" />
+                <datalist id="tagList"><option>Rehber</option><option>Karavan</option><option>Elektrikli</option><option>Bilgi</option><option>Araştırma</option></datalist>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="CoverEmoji" class="form-label"></label>
+                <input asp-for="CoverEmoji" class="form-control" placeholder="🚗" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Summary" class="form-label"></label>
+                <textarea asp-for="Summary" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Summary" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Content" class="form-label"></label>
+                <textarea asp-for="Content" class="form-control font-monospace" rows="14"></textarea>
+                <div class="form-text">HTML etiketleri kullanılabilir: &lt;p&gt;, &lt;h4&gt;, &lt;ul&gt;&lt;li&gt;, &lt;strong&gt;, &lt;em&gt;</div>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ImageUrl" class="form-label"></label>
+                <input asp-for="ImageUrl" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Author" class="form-label"></label>
+                <input asp-for="Author" class="form-control" />
+                <span asp-validation-for="Author" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="IsPublished" class="form-check-input" />
+                    <label asp-for="IsPublished" class="form-check-label"></label>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-aa">💾 Kaydet</button>
+                <a asp-action="Index" class="btn btn-light">Vazgeç</a>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,26 @@
+@model Reservation
+@{
+    ViewData["Title"] = "Rezervasyonunuz alındı";
+}
+<section class="section">
+    <div class="container" style="max-width:860px">
+        <div class="text-center mb-4 fade-up">
+            <div class="success-burst">✓</div>
+            <h1 class="mt-3">Harika! Rezervasyonun alındı 🎉</h1>
+            <p class="text-muted">Bir adım attın, gerisi bizde. Rezervasyon kodunu not almayı unutma; durumunu <a asp-action="Check" asp-route-code="@Model.Code">Rezervasyon Sorgula</a> sayfasından takip edebilirsin.</p>
+            <button class="btn btn-outline-dark btn-sm" data-copy="@Model.Code">📋 Kodu kopyala: <strong>@Model.Code</strong></button>
+        </div>
+        <partial name="_ReservationCard" model="Model" />
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-aa">Ana sayfaya dön</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Account" asp-action="MyReservations" class="btn btn-outline-dark">Rezervasyonlarım</a>
+            }
+            <button class="btn btn-outline-dark" onclick="window.print()">🖨️ Yazdır</button>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script>AA.initCancelButtons(document);</script>
+}

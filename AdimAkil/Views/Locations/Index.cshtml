@@ -1,0 +1,59 @@
+@model List<Location>
+@{
+    ViewData["Title"] = "Lokasyonlar";
+    var cities = Model.GroupBy(l => l.City).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).ToList();
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">📍 @Model.Count teslim noktası · @cities.Count il</span>
+        <h1>Popüler iller ve havalimanları</h1>
+        <p class="mb-0">Havalimanından al, şehir ofisine bırak ya da tam tersi. Farklı noktaya bırakma ücretleri rezervasyonda şeffafça gösterilir.</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container">
+        <div class="d-flex flex-wrap gap-2 mb-4" id="cityFilter">
+            <button class="chip-link active" data-city="">Tümü</button>
+            @foreach (var c in cities)
+            {
+                <button class="chip-link" data-city="@c.Key">@c.Key <small>(@c.Count())</small></button>
+            }
+        </div>
+        <div class="row g-4">
+            @foreach (var c in cities)
+            {
+                foreach (var l in c.OrderByDescending(x => x.IsAirport))
+                {
+                    <div class="col-md-6 col-lg-4 reveal" data-city-item="@l.City">
+                        <div class="loc-detail @(l.IsAirport ? "airport" : "")">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <span class="loc-code big">@(l.IsAirport ? l.Code : "🏢")</span>
+                                @if (l.IsPopular) { <span class="badge rounded-pill text-bg-warning">Popüler</span> }
+                            </div>
+                            <h5 class="mt-3 mb-1">@l.Name</h5>
+                            <div class="small text-muted mb-2">@l.City · @l.Type</div>
+                            <p class="small mb-1">🏠 @l.Address</p>
+                            <p class="small mb-2">📞 @l.Phone</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="small">@(l.ServiceFee > 0 ? $"Hizmet bedeli: {l.ServiceFee:N0} ₺" : "Hizmet bedeli yok ✓")</span>
+                                <a class="btn btn-aa btn-sm" asp-controller="Cars" asp-action="Index" asp-route-PickupLocationId="@l.Id">Buradan kirala</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <script>
+        document.querySelectorAll('#cityFilter [data-city]').forEach(btn => btn.addEventListener('click', () => {
+            document.querySelectorAll('#cityFilter .chip-link').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const city = btn.dataset.city;
+            document.querySelectorAll('[data-city-item]').forEach(el => {
+                el.style.display = (!city || el.dataset.cityItem === city) ? '' : 'none';
+            });
+        }));
+    </script>
+}

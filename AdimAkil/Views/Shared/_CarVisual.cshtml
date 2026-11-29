@@ -1,0 +1,74 @@
+@model Car
+@{
+    var gid = "g" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    var hex = string.IsNullOrWhiteSpace(Model.ColorHex) ? "#e5e7eb" : Model.ColorHex;
+    var body = Model.BodyType ?? "Sedan";
+    string bodyPath, glassPath;
+    int w1 = 62, w2 = 182;
+    switch (body)
+    {
+        case "Hatchback":
+            bodyPath = "M16 90 C14 76 20 68 36 65 L70 60 C86 42 102 34 126 33 L176 33 C190 34 198 44 206 60 L218 66 C228 70 230 78 228 90 Z";
+            glassPath = "M80 60 C94 44 106 39 126 38 L172 38 C184 39 190 48 196 60 Z";
+            break;
+        case "SUV":
+            bodyPath = "M14 90 L14 68 C14 62 20 58 30 57 L66 54 C80 34 92 26 116 25 L184 25 C200 26 208 36 214 54 L222 58 C230 60 232 68 232 90 Z";
+            glassPath = "M76 54 C88 36 98 31 118 30 L180 30 C194 31 200 40 204 54 Z";
+            break;
+        case "Coupe":
+            bodyPath = "M12 90 C12 80 18 74 34 72 L80 66 C100 50 118 44 140 44 L160 44 C176 45 188 54 202 66 L224 70 C232 72 234 80 232 90 Z";
+            glassPath = "M92 66 C106 54 120 49 140 49 L158 49 C170 50 180 57 190 66 Z";
+            break;
+        case "Van":
+            bodyPath = "M12 90 L12 42 C12 32 18 26 30 25 L188 25 C200 25 206 32 212 46 L226 64 C231 69 232 74 232 90 Z";
+            glassPath = "M190 32 L204 56 L176 56 L176 32 Z M30 34 L80 34 L80 56 L30 56 Z M88 34 L132 34 L132 56 L88 56 Z M140 34 L168 34 L168 56 L140 56 Z";
+            w1 = 58; w2 = 186;
+            break;
+        case "Karavan":
+            bodyPath = "M10 90 L10 24 C10 16 16 12 24 12 L190 12 C200 12 204 18 204 26 L204 40 L214 44 C224 50 230 60 232 72 L232 90 Z";
+            glassPath = "M28 30 L76 30 L76 52 L28 52 Z M150 30 L186 30 L186 50 L150 50 Z M207 47 L220 53 C224 59 226 63 226 68 L207 68 Z";
+            w1 = 56; w2 = 190;
+            break;
+        default: // Sedan
+            bodyPath = "M14 90 C12 76 18 68 34 65 L74 60 C88 44 104 36 128 35 L150 35 C170 36 186 46 200 60 L220 64 C230 66 234 74 232 90 Z";
+            glassPath = "M82 60 C94 46 108 41 128 40 L146 40 C162 41 174 48 186 60 Z";
+            break;
+    }
+}
+@if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+{
+    <img src="@Model.ImageUrl" alt="@Model.FullName" class="car-photo" loading="lazy" />
+}
+else
+{
+    <svg class="car-svg" viewBox="0 0 244 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="@Model.FullName - @Model.Color">
+        <defs>
+            <linearGradient id="@(gid)s" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity=".55" />
+                <stop offset=".45" stop-color="#fff" stop-opacity="0" />
+                <stop offset="1" stop-color="#000" stop-opacity=".28" />
+            </linearGradient>
+        </defs>
+        <ellipse cx="122" cy="106" rx="104" ry="7" fill="#000" opacity=".18" />
+        <path d="@bodyPath" fill="@hex" stroke="rgba(0,0,0,.25)" stroke-width="1.2" />
+        <path d="@bodyPath" fill="url(#@(gid)s)" />
+        <path d="@glassPath" fill="#1b2437" opacity=".82" />
+        @if (body == "Karavan")
+        {
+            <rect x="96" y="30" width="34" height="56" rx="4" fill="rgba(0,0,0,.12)" stroke="rgba(0,0,0,.25)" />
+            <rect x="10" y="60" width="194" height="5" fill="#ff6b2c" opacity=".9" />
+            <rect x="10" y="67" width="194" height="3" fill="#c6ff3d" opacity=".9" />
+        }
+        else
+        {
+            <rect x="@(body == "Van" ? 222 : 220)" y="70" width="9" height="5" rx="2" fill="#fff6c9" />
+            <rect x="13" y="72" width="7" height="5" rx="2" fill="#ff4d4d" />
+        }
+        @foreach (var cx in new[] { w1, w2 })
+        {
+            <circle cx="@cx" cy="92" r="17" fill="#15171c" />
+            <circle cx="@cx" cy="92" r="9.5" fill="#c9ced6" />
+            <circle cx="@cx" cy="92" r="3" fill="#6b7280" />
+        }
+    </svg>
+}

@@ -1,0 +1,153 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    var isAdmin = User.IsInRole("Admin");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="AdımAkıl Araç Kiralama – Akılsız başın cezasını ayaklar çekmesin! Havalimanı ve şehir ofislerinden araç ve karavan kiralama." />
+    <title>@ViewData["Title"] | AdımAkıl Araç Kiralama</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(controller == "Home" && action == "Index" ? "page-home" : "page-inner")">
+    <div class="topbar d-none d-md-block">
+        <div class="container d-flex justify-content-between align-items-center">
+            <span>🧠👣 <strong>Akılsız başın cezasını ayaklar çekmesin!</strong> Aracını akıllıca kirala.</span>
+            <span class="d-flex gap-3">
+                <span>📞 0 (850) 000 00 00</span>
+                <span>🕘 7/24 Yol Yardım</span>
+            </span>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <partial name="_Logo" />
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menü">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav mx-auto">
+                        <li class="nav-item"><a class="nav-link @Active("Home", "Index")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Cars", "Index")" asp-area="" asp-controller="Cars" asp-action="Index">Araçlar</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Cars", "Caravans")" asp-area="" asp-controller="Cars" asp-action="Caravans">Karavanlar <span class="new-dot">YENİ</span></a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Locations")" asp-area="" asp-controller="Locations" asp-action="Index">Lokasyonlar</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Home", "About")" asp-area="" asp-controller="Home" asp-action="About">Neden Biz?</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Blog")" asp-area="" asp-controller="Blog" asp-action="Index">Blog</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Contact")" asp-area="" asp-controller="Contact" asp-action="Index">İletişim</a></li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2 nav-actions">
+                        <a class="btn btn-ghost btn-sm" asp-area="" asp-controller="Reservation" asp-action="Check">🔎 Rezervasyon Sorgula</a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <div class="dropdown">
+                                <button class="btn btn-aa btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                    👤 @User.GetFullName().Split(' ')[0]
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="MyReservations">🧾 Rezervasyonlarım</a></li>
+                                    @if (isAdmin)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">🛠️ Yönetim Paneli</a></li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item text-danger">🚪 Çıkış Yap</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <a class="btn btn-link btn-sm text-decoration-none fw-semibold" asp-area="" asp-controller="Account" asp-action="Login">Giriş</a>
+                            <a class="btn btn-aa btn-sm" asp-area="" asp-controller="Account" asp-action="Register">Üye Ol</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-cta reveal">
+                <div>
+                    <h3 class="mb-1">Yola çıkmadan önce bir adım düşün. 🧠</h3>
+                    <p class="mb-0 opacity-75">Doğru araç, doğru fiyat, sürprizsiz teslimat. Gerisini ayaklar değil, AdımAkıl halleder.</p>
+                </div>
+                <a asp-area="" asp-controller="Cars" asp-action="Index" class="btn btn-lime btn-lg">Aracını Seç ➜</a>
+            </div>
+            <div class="row g-4 py-5">
+                <div class="col-lg-4">
+                    <a class="navbar-brand footer-brand" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Logo" /></a>
+                    <p class="mt-3 opacity-75">Türkiye'nin dört bir yanındaki havalimanı ve şehir ofislerinde; ekonomik araçtan karavana kadar geniş filo ile akıllı araç kiralama.</p>
+                    <p class="slogan-small">“Akılsız başın cezasını ayaklar çekmesin!”</p>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6>Keşfet</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li><a asp-area="" asp-controller="Cars" asp-action="Index">Tüm Araçlar</a></li>
+                        <li><a asp-area="" asp-controller="Cars" asp-action="Caravans">Karavanlar</a></li>
+                        <li><a asp-area="" asp-controller="Locations" asp-action="Index">Lokasyonlar</a></li>
+                        <li><a asp-area="" asp-controller="Blog" asp-action="Index">Blog</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6>Kurumsal</h6>
+                    <ul class="list-unstyled footer-links">
+                        <li><a asp-area="" asp-controller="Home" asp-action="About">Neden AdımAkıl?</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Kiralama Koşulları</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy" asp-fragment="kvkk">KVKK</a></li>
+                        <li><a asp-area="" asp-controller="Contact" asp-action="Index">İletişim</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <h6>Kampanyalardan haberdar ol</h6>
+                    <form class="newsletter" id="newsletterForm">
+                        <input type="email" class="form-control" placeholder="E-posta adresiniz" required />
+                        <button class="btn btn-aa" type="submit">Abone Ol</button>
+                    </form>
+                    <div class="d-flex gap-3 mt-3 small opacity-75">
+                        <span>💳 Güvenli ödeme</span><span>🛡️ Tam kasko</span><span>🚐 Karavan</span>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>&copy; @DateTime.Now.Year AdımAkıl Araç Kiralama. Tüm hakları saklıdır.</span>
+                <span class="opacity-50">İnternet Programcılığı I · Araç Kiralama Portalı</span>
+            </div>
+        </div>
+    </footer>
+
+    <form id="__aaToken" class="d-none">@Html.AntiForgeryToken()</form>
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastArea"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (TempData["Success"] != null)
+    {
+        <script>document.addEventListener('DOMContentLoaded', () => AA.toast(@Json.Serialize(TempData["Success"]), 'success'));</script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,61 @@
+@model Reservation
+@{
+    var steps = new[] { ReservationStatus.Pending, ReservationStatus.Confirmed, ReservationStatus.Active, ReservationStatus.Completed };
+    var currentIndex = Array.IndexOf(steps, Model.Status);
+    var canCancel = (Model.Status == ReservationStatus.Pending || Model.Status == ReservationStatus.Confirmed)
+                    && Model.PickupDate > DateTime.Now.AddHours(24);
+}
+<div class="res-card fade-in">
+    <div class="res-card-head">
+        <div>
+            <div class="small text-uppercase opacity-75">Rezervasyon Kodu</div>
+            <div class="res-code">@Model.Code</div>
+        </div>
+        <span class="badge rounded-pill text-bg-@Model.Status.ToBadge() fs-6" data-status-badge>@Model.Status.ToText()</span>
+    </div>
+
+    @if (Model.Status == ReservationStatus.Cancelled)
+    {
+        <div class="alert alert-danger m-3 mb-0">Bu rezervasyon iptal edilmiştir.</div>
+    }
+    else
+    {
+        <div class="res-steps">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <div class="res-step @(i <= currentIndex ? "done" : "")">
+                    <span class="dot">@(i < currentIndex ? "✓" : (i + 1).ToString())</span>
+                    <span class="lbl">@steps[i].ToText()</span>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row g-3 p-3 pt-2 align-items-center">
+        <div class="col-md-5">
+            @if (Model.Car != null)
+            {
+                <div class="res-car-visual"><partial name="_CarVisual" model="Model.Car" /></div>
+                <div class="fw-bold text-center">@Model.Car.FullName</div>
+                <div class="text-center small text-muted"><span class="color-dot" style="background:@Model.Car.ColorHex"></span> @Model.Car.Color · @Model.Car.Transmission · @Model.Car.FuelType</div>
+            }
+        </div>
+        <div class="col-md-7">
+            <div class="route-box">
+                <div><span class="route-label">Alış</span><strong>@Model.PickupLocation?.Name</strong><span class="text-muted d-block small">@Model.PickupDate.ToString("dd MMMM yyyy dddd, HH:mm")</span></div>
+                <div class="route-arrow">➜</div>
+                <div><span class="route-label">Dönüş</span><strong>@Model.ReturnLocation?.Name</strong><span class="text-muted d-block small">@Model.ReturnDate.ToString("dd MMMM yyyy dddd, HH:mm")</span></div>
+            </div>
+            <ul class="list-unstyled small mt-3 mb-0 res-info">
+                <li><span>Sürücü</span><strong>@Model.FullName (@Model.DriverAge yaş)</strong></li>
+                <li><span>Süre</span><strong>@Model.TotalDays gün</strong></li>
+                <li><span>Ek hizmetler</span><strong>@(Model.ExtrasTotal.ToString("N0")) ₺</strong></li>
+                <li class="total"><span>Toplam</span><strong>@Model.TotalPrice.ToString("N0") ₺</strong></li>
+            </ul>
+            @if (canCancel)
+            {
+                <button type="button" class="btn btn-outline-danger btn-sm mt-3" data-cancel-reservation data-code="@Model.Code" data-email="@Model.Email">Rezervasyonu iptal et</button>
+            }
+        </div>
+    </div>
+</div>

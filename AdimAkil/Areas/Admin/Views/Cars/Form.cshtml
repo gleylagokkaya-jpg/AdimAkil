@@ -1,0 +1,149 @@
+@model Car
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Araç Ekle" : "Araç Düzenle";
+}
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="admin-card">
+            <form asp-action="@(isNew ? "Add" : "Edit")" method="post" id="carForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <input type="hidden" asp-for="Id" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="BrandId" class="form-label"></label>
+                        <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select"><option value="0">Seçiniz</option></select>
+                        <span asp-validation-for="BrandId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Model" class="form-label"></label>
+                        <input asp-for="Model" class="form-control" data-preview="model" />
+                        <span asp-validation-for="Model" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"><option value="0">Seçiniz</option></select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Year" class="form-label"></label>
+                        <input asp-for="Year" class="form-control" />
+                        <span asp-validation-for="Year" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Color" class="form-label"></label>
+                        <input asp-for="Color" class="form-control" placeholder="Ör: Gece Mavisi" />
+                        <span asp-validation-for="Color" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="ColorHex" class="form-label"></label>
+                        <input asp-for="ColorHex" type="color" class="form-control form-control-color w-100" data-preview="color" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="BodyType" class="form-label"></label>
+                        <select asp-for="BodyType" asp-items="ViewBag.BodyTypes" class="form-select" data-preview="body"></select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="FuelType" class="form-label"></label>
+                        <select asp-for="FuelType" asp-items="ViewBag.FuelTypes" class="form-select"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Transmission" class="form-label"></label>
+                        <select asp-for="Transmission" asp-items="ViewBag.Transmissions" class="form-select"></select>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label asp-for="Seats" class="form-label"></label>
+                        <input asp-for="Seats" class="form-control" />
+                        <span asp-validation-for="Seats" class="text-danger small"></span>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label asp-for="Doors" class="form-label"></label>
+                        <input asp-for="Doors" class="form-control" />
+                        <span asp-validation-for="Doors" class="text-danger small"></span>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label asp-for="Luggage" class="form-label"></label>
+                        <input asp-for="Luggage" class="form-control" />
+                        <span asp-validation-for="Luggage" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="EngineInfo" class="form-label"></label>
+                        <input asp-for="EngineInfo" class="form-control" placeholder="Ör: 1.5 TSI 150 HP" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Consumption" class="form-label"></label>
+                        <input asp-for="Consumption" class="form-control" placeholder="Ör: 5,4 lt / 100 km" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="SleepingCapacity" class="form-label"></label>
+                        <input asp-for="SleepingCapacity" class="form-control" placeholder="Sadece karavanlar" />
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                        <label asp-for="DailyPrice" class="form-label"></label>
+                        <input asp-for="DailyPrice" class="form-control" />
+                        <span asp-validation-for="DailyPrice" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label asp-for="Deposit" class="form-label"></label>
+                        <input asp-for="Deposit" class="form-control" />
+                        <span asp-validation-for="Deposit" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label asp-for="MinDriverAge" class="form-label"></label>
+                        <input asp-for="MinDriverAge" class="form-control" />
+                        <span asp-validation-for="MinDriverAge" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label asp-for="MinLicenseYears" class="form-label"></label>
+                        <input asp-for="MinLicenseYears" class="form-control" />
+                        <span asp-validation-for="MinLicenseYears" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Features" class="form-label"></label>
+                        <input asp-for="Features" class="form-control" placeholder="Klima, Bluetooth, Geri Görüş Kamerası" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ImageUrl" class="form-label"></label>
+                        <input asp-for="ImageUrl" class="form-control" placeholder="https://… (boş bırakılırsa renkli çizim gösterilir)" />
+                    </div>
+                    <div class="col-12 d-flex gap-4">
+                        <div class="form-check form-switch">
+                            <input asp-for="IsActive" class="form-check-input" />
+                            <label asp-for="IsActive" class="form-check-label"></label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input asp-for="IsFeatured" class="form-check-input" />
+                            <label asp-for="IsFeatured" class="form-check-label"></label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-aa">💾 Kaydet</button>
+                        <a asp-action="Index" class="btn btn-light">Vazgeç</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="admin-card sticky-top" style="top:90px">
+            <h6 class="text-muted">Canlı önizleme</h6>
+            <div class="preview-box" id="carPreview">
+                <partial name="~/Views/Shared/_CarVisual.cshtml" model="Model" />
+            </div>
+            <p class="small text-muted mt-2 mb-0">Renk ve kasa tipini değiştirdikçe araç çizimi anında güncellenir. Görsel URL girilirse sitede fotoğraf gösterilir.</p>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>AA.initCarPreview('#carForm', '#carPreview', '@Url.Action("Preview")');</script>
+}

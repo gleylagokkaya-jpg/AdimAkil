@@ -1,0 +1,32 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Kategoriler";
+}
+<div class="admin-card">
+    <div class="admin-card-head">
+        <span class="text-muted small">Karavan kategorisinin kısa adı <code>karavan</code> olmalıdır (Karavanlar sayfası bu kategoriyi listeler).</span>
+        <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Kategori</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead><tr><th>Sıra</th><th>Kategori</th><th>Kısa Ad</th><th>Açıklama</th><th>Araç</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@c.SortOrder</td>
+                        <td><span class="fs-5">@c.Icon</span> <strong>@c.Name</strong></td>
+                        <td><code>@c.Slug</code></td>
+                        <td class="small text-muted" style="max-width:320px">@c.Description</td>
+                        <td>@c.Cars.Count</td>
+                        <td>@if (c.IsActive) { <span class="badge bg-success">Aktif</span> } else { <span class="badge bg-danger">Pasif</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = c.Id })" data-confirm="@c.Name kategorisi silinsin mi?">Sil</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

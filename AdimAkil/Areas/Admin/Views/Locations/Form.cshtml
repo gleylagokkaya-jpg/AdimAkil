@@ -1,0 +1,61 @@
+@model Location
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Yeni Lokasyon" : "Lokasyon Düzenle";
+}
+<div class="admin-card" style="max-width:760px">
+    <form asp-action="@(isNew ? "Add" : "Edit")" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <input type="hidden" asp-for="Id" />
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Type" class="form-label"></label>
+                <select asp-for="Type" asp-items="ViewBag.Types" class="form-select"></select>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" />
+                <span asp-validation-for="City" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Code" class="form-label"></label>
+                <input asp-for="Code" class="form-control text-uppercase" placeholder="IST" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ServiceFee" class="form-label"></label>
+                <input asp-for="ServiceFee" class="form-control" />
+                <span asp-validation-for="ServiceFee" class="text-danger small"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+            </div>
+            <div class="col-12 d-flex gap-4">
+                <div class="form-check form-switch">
+                    <input asp-for="IsPopular" class="form-check-input" />
+                    <label asp-for="IsPopular" class="form-check-label"></label>
+                </div>
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-aa">💾 Kaydet</button>
+                <a asp-action="Index" class="btn btn-light">Vazgeç</a>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

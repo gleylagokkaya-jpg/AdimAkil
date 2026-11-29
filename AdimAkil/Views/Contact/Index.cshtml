@@ -1,0 +1,80 @@
+@model ContactMessage
+@{
+    ViewData["Title"] = "İletişim";
+    var offices = ViewBag.Offices as List<Location> ?? new();
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">💬 Bize ulaşın</span>
+        <h1>Bir sorun mu var? Ayaklarını yorma, yaz!</h1>
+        <p class="mb-0">Kurumsal kiralama, karavan rotası, iade süreci… Her sorunuza aynı gün içinde dönüş yapıyoruz.</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="panel">
+                    <h4 class="mb-3">Mesaj gönder</h4>
+                    <form id="contactForm" asp-action="Send" method="post">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label"></label>
+                                <input asp-for="FullName" class="form-control" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Subject" class="form-label"></label>
+                                <select asp-for="Subject" class="form-select">
+                                    <option value="">Konu seçin</option>
+                                    <option>Rezervasyon hakkında</option>
+                                    <option>Karavan kiralama</option>
+                                    <option>Kurumsal / uzun dönem kiralama</option>
+                                    <option>Hasar ve iade</option>
+                                    <option>Öneri / şikayet</option>
+                                    <option>Diğer</option>
+                                </select>
+                                <span asp-validation-for="Subject" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Message" class="form-label"></label>
+                                <textarea asp-for="Message" class="form-control" rows="5"></textarea>
+                                <span asp-validation-for="Message" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-aa btn-lg">Gönder ✉️</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel contact-info">
+                    <h4 class="mb-3">İletişim bilgileri</h4>
+                    <p>📞 <strong>0 (850) 000 00 00</strong><br /><small class="text-muted">Çağrı merkezi · 7/24</small></p>
+                    <p>✉️ <strong>destek@adimakil.com</strong></p>
+                    <p>🏢 <strong>Genel Merkez</strong><br /><small class="text-muted">Caferağa Mah. Moda Cad. No:12 Kadıköy / İstanbul</small></p>
+                    <p class="mb-0">🚨 <strong>Yol yardım:</strong> Kaza veya arıza durumunda önce güvenliğinizi sağlayın, ardından çağrı merkezimizi arayın.</p>
+                </div>
+                <div class="panel mt-4">
+                    <h5 class="mb-3">Popüler ofislerimiz</h5>
+                    <ul class="list-unstyled office-list mb-0">
+                        @foreach (var o in offices.Take(8))
+                        {
+                            <li><span>@(o.IsAirport ? "✈️" : "🏢")</span><div><strong>@o.Name</strong><small>@o.Phone</small></div></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>AA.initContact('#contactForm');</script>
+}

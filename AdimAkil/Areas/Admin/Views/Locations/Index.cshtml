@@ -1,0 +1,37 @@
+@model List<Location>
+@{
+    ViewData["Title"] = "Lokasyonlar";
+}
+<div class="admin-card">
+    <div class="admin-card-head">
+        <span class="text-muted small">@(Model.Count(l => l.IsAirport)) havalimanı · @(Model.Count(l => !l.IsAirport)) şehir ofisi</span>
+        <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Lokasyon</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead><tr><th>Lokasyon</th><th>İl</th><th>Tip</th><th>Telefon</th><th>Hizmet Bedeli</th><th class="text-center">Popüler</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var l in Model)
+                {
+                    <tr>
+                        <td>@if (!string.IsNullOrEmpty(l.Code)) { <span class="badge text-bg-dark me-1">@l.Code</span> }<strong>@l.Name</strong><div class="small text-muted">@l.Address</div></td>
+                        <td>@l.City</td>
+                        <td>@(l.IsAirport ? "✈️" : "🏢") @l.Type</td>
+                        <td class="small">@l.Phone</td>
+                        <td>@l.ServiceFee.ToString("N0") ₺</td>
+                        <td class="text-center">
+                            <div class="form-check form-switch d-inline-block">
+                                <input class="form-check-input" type="checkbox" checked="@l.IsPopular" data-ajax-toggle="@Url.Action("TogglePopular", new { id = l.Id })" />
+                            </div>
+                        </td>
+                        <td>@if (l.IsActive) { <span class="badge bg-success">Aktif</span> } else { <span class="badge bg-danger">Pasif</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@l.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = l.Id })" data-confirm="@l.Name silinsin mi?">Sil</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

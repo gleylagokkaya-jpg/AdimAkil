@@ -1,0 +1,49 @@
+@model BlogPost
+@{
+    ViewData["Title"] = Model.Title;
+    var others = ViewBag.Others as List<BlogPost> ?? new();
+}
+<section class="page-hero blog-hero">
+    <div class="container" style="max-width:860px">
+        <a asp-action="Index" class="text-white-50 small">← Tüm yazılar</a>
+        <div class="blog-hero-emoji">@Model.CoverEmoji</div>
+        <span class="tag light">@Model.Tag</span>
+        <h1 class="mt-2">@Model.Title</h1>
+        <p class="mb-0 opacity-75">✍️ @Model.Author · 📅 @Model.CreatedAt.ToString("dd MMMM yyyy") · 👁️ @Model.ViewCount okunma</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container" style="max-width:860px">
+        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+        {
+            <img src="@Model.ImageUrl" alt="@Model.Title" class="img-fluid rounded-4 mb-4" />
+        }
+        <p class="lead">@Model.Summary</p>
+        <article class="blog-content">
+            @Html.Raw(Model.Content)
+        </article>
+        <div class="blog-cta mt-5">
+            <div>
+                <strong>Okudun, öğrendin. Sıra yolda! 🚗</strong>
+                <div class="small opacity-75">Akılsız başın cezasını ayaklar çekmesin.</div>
+            </div>
+            <a asp-controller="Cars" asp-action="Index" class="btn btn-lime">Araç kirala ➜</a>
+        </div>
+
+        @if (others.Any())
+        {
+            <h4 class="mt-5 mb-3">Diğer yazılar</h4>
+            <div class="row g-3">
+                @foreach (var p in others)
+                {
+                    <div class="col-md-4">
+                        <a class="blog-card small-card" asp-action="Detail" asp-route-id="@p.Slug">
+                            <div class="blog-cover sm"><span>@p.CoverEmoji</span></div>
+                            <div class="p-3"><h6 class="mb-0">@p.Title</h6></div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

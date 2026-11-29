@@ -1,0 +1,96 @@
+@{
+    ViewData["Title"] = "Neden AdımAkıl?";
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">🧠👣 Hikâyemiz</span>
+        <h1>Akılsız başın cezasını ayaklar çekmesin!</h1>
+        <p class="mb-0">Atalarımızın bu sözü, AdımAkıl'ın kuruluş felsefesi. Araç kiralarken yapılan küçük dikkatsizlikler; gizli ücretler, yanlış araç, kaçan uçak, boşa yürünen yollar demek. Biz bu yükü ayaklarınızdan alıyoruz.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-6 reveal">
+                <span class="eyebrow">Neden biz?</span>
+                <h2>Önce düşünür, sonra anahtarı veririz.</h2>
+                <p class="text-muted">AdımAkıl; şeffaf fiyatlandırmayı, akıllı uyarıları ve geniş lokasyon ağını bir araya getiren yeni nesil bir araç kiralama platformudur. Sürücü yaşınıza, ehliyet sürenize ve rotanıza uygun aracı öneririz; uygun olmayan seçimlerde sizi önceden uyarırız.</p>
+                <ul class="check-list">
+                    <li>Toplam fiyatın tüm kalemleri rezervasyondan önce görünür</li>
+                    <li>Yaş ve ehliyet kontrolü sistem tarafından otomatik yapılır</li>
+                    <li>Havalimanı ve şehir ofisleri arasında tek yön kiralama</li>
+                    <li>Karavan, elektrikli ve premium araçlar tek platformda</li>
+                    <li>Rezervasyon kodu ile 7/24 online durum takibi</li>
+                </ul>
+            </div>
+            <div class="col-lg-6 reveal">
+                <div class="about-stats">
+                    <div><span class="num" data-count="@ViewBag.CarCount">0</span><small>araç & karavan</small></div>
+                    <div><span class="num" data-count="@ViewBag.LocationCount">0</span><small>teslim noktası</small></div>
+                    <div><span class="num" data-count="40">0</span><small>noktalı teslim kontrolü</small></div>
+                    <div><span class="num" data-count="24">0</span><small>saat yol yardım</small></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section bg-soft">
+    <div class="container">
+        <div class="section-head reveal text-center mx-auto">
+            <span class="eyebrow">Farkımız</span>
+            <h2>Diğerlerinden ayrıldığımız 6 nokta</h2>
+        </div>
+        <div class="row g-4">
+            @{
+                var items = new[]
+                {
+                    ("🔍", "Sürprizsiz fiyat", "Genç sürücü ücreti, tek yön bedeli, havalimanı hizmet bedeli… Ödeme ekranında değil, araç seçerken görürsünüz."),
+                    ("🧠", "Akıllı uyarı sistemi", "Yaşınız aracın minimum yaşından küçükse sistem rezervasyona izin vermez ve size uygun alternatif sunar."),
+                    ("🧼", "40 noktalı kontrol", "Her araç teslimden önce lastikten klimaya 40 noktada kontrol edilir ve dezenfekte edilir."),
+                    ("🔁", "Esnek iptal", "Alış saatine 24 saatten fazla varsa online olarak tek tıkla ücretsiz iptal."),
+                    ("🏕️", "Karavan deneyimi", "Kamp masası, sandalye ve mutfak seti dahil karavanlar ve ekibimizin hazırladığı rota önerileri."),
+                    ("⚡", "Yeşil filo", "Togg, Tesla, BYD ve hibrit modellerle düşük emisyonlu yolculuk.")
+                };
+            }
+            @foreach (var i in items)
+            {
+                <div class="col-md-6 col-lg-4 reveal">
+                    <div class="why-card light">
+                        <span class="why-icon">@i.Item1</span>
+                        <h5>@i.Item2</h5>
+                        <p>@i.Item3</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow">Sektör araştırması</span>
+            <h2>Piyasayı inceledik, eksikleri tamamladık 🔬</h2>
+            <p class="text-muted">Projeyi hazırlarken piyasadaki araç kiralama platformlarını inceledik ve kullanıcıların en çok ihtiyaç duyduğu özellikleri AdımAkıl'a ekledik:</p>
+        </div>
+        <div class="table-responsive reveal">
+            <table class="table align-middle research-table">
+                <thead>
+                    <tr><th>Piyasada gördüğümüz ihtiyaç</th><th>AdımAkıl'daki karşılığı</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Nereden – nereye, tarih ve saat ile arama</td><td>Ana sayfa arama formu, tek yön bırakma desteği</td></tr>
+                    <tr><td>Müsaitlik kontrolü</td><td>Seçilen tarihlerde dolu araçlar listelenmez</td></tr>
+                    <tr><td>Sürücü yaşı ve ehliyet şartı</td><td>Araç bazında min. yaş / ehliyet yılı, otomatik kontrol</td></tr>
+                    <tr><td>Şeffaf fiyat dökümü</td><td>AJAX ile satır satır anlık fiyat hesaplama</td></tr>
+                    <tr><td>Havalimanı teslimatı</td><td>9 havalimanı, IATA kodlarıyla listeleme</td></tr>
+                    <tr><td>Rezervasyon takibi</td><td>Kod + e-posta ile sorgulama ve online iptal</td></tr>
+                    <tr><td>Kamp / karavan talebi</td><td>Karavanlar için ayrı kategori ve sayfa</td></tr>
+                    <tr><td>Bilgilendirici içerik</td><td>Blog ve SSS bölümleri</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

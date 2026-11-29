@@ -1,0 +1,37 @@
+@model List<Brand>
+@{
+    ViewData["Title"] = "Markalar";
+}
+<div class="admin-card">
+    <div class="admin-card-head">
+        <span class="text-muted small">@Model.Count marka</span>
+        <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Marka</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table admin-table align-middle">
+            <thead><tr><th>#</th><th>Marka</th><th>Menşei</th><th>Araç Sayısı</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>@b.Id</td>
+                        <td><strong>@b.Name</strong></td>
+                        <td>@b.Country</td>
+                        <td>
+                            <span class="badge text-bg-light border">@b.Cars.Count araç</span>
+                            @foreach (var c in b.Cars.Take(6))
+                            {
+                                <span class="color-dot" title="@c.Model" style="background:@c.ColorHex"></span>
+                            }
+                        </td>
+                        <td>@if (b.IsActive) { <span class="badge bg-success">Aktif</span> } else { <span class="badge bg-danger">Pasif</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = b.Id })" data-confirm="@b.Name markası silinsin mi?">Sil</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

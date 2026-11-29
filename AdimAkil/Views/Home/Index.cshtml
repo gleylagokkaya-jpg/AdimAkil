@@ -1,0 +1,486 @@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Akılsız başın cezasını ayaklar çekmesin!";
+    var f = Model.Filter;
+    string Iso(DateTime? d) => d?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    var minDate = DateTime.Now.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    // Film şeridi: markalar 3 satıra dağıtılır, satırlar zıt yönlere kayar
+    var brandGroups = Model.AllCars.GroupBy(c => c.Brand?.Name ?? "").OrderBy(g => g.Key).ToList();
+    var rows = new List<List<IGrouping<string, Car>>> { new(), new(), new() };
+    for (var i = 0; i < brandGroups.Count; i++) rows[i % 3].Add(brandGroups[i]);
+    var heroCar = Model.FeaturedCars.FirstOrDefault(c => c.FuelType == "Elektrik") ?? Model.FeaturedCars.FirstOrDefault();
+}
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+    <div class="hero-bg">
+        <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+        <div class="grid-lines"></div>
+    </div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 hero-text">
+                <span class="eyebrow fade-up">🧠 Akıllı araç kiralama · 7/24 destek</span>
+                <h1 class="fade-up d1">Akılsız başın cezasını <span class="hl">ayaklar</span> çekmesin!</h1>
+                <p class="lead fade-up d2">Nereden alıp nereye bırakacağını seç, tarihini belirle, gerisini AdımAkıl'a bırak. Ekonomik araçtan karavana <strong>@Model.CarCount araç</strong>, <strong>@Model.LocationCount lokasyon</strong>.</p>
+                <div class="hero-chips fade-up d3">
+                    <span>✅ Gizli ücret yok</span>
+                    <span>✈️ Havalimanında teslim</span>
+                    <span>🔁 Ücretsiz iptal*</span>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="hero-stage fade-up d2">
+                    <div class="sun"></div>
+                    <div class="mountains"></div>
+                    @if (heroCar != null)
+                    {
+                        <div class="hero-car"><partial name="_CarVisual" model="heroCar" /></div>
+                        <div class="hero-car-tag glass">
+                            <small>Bu haftanın yıldızı</small>
+                            <strong>@heroCar.FullName</strong>
+                            <span>@heroCar.DailyPrice.ToString("N0") ₺ / gün</span>
+                        </div>
+                    }
+                    <div class="road"><span></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ARAMA FORMU ================= -->
+        <form class="search-card fade-up d3" method="get" asp-controller="Cars" asp-action="Index" id="searchForm">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label">📍 Nereden? (Alış yeri)</label>
+                    <select name="PickupLocationId" id="sPickup" class="form-select" required>
+                        <option value="">Havalimanı / şehir seçin</option>
+                        <partial name="_LocationOptions" model="Model.Locations" />
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <label class="form-label d-flex justify-content-between">
+                        <span>🏁 Nereye? (Dönüş yeri)</span>
+                    </label>
+                    <select name="ReturnLocationId" id="sReturn" class="form-select">
+                        <option value="">Aynı yere bırakacağım</option>
+                        <partial name="_LocationOptions" model="Model.Locations" />
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label">📅 Alış tarihi</label>
+                    <input type="datetime-local" name="PickupDate" id="sPickDate" class="form-control" value="@Iso(f.PickupDate)" min="@minDate" required />
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label">📅 Dönüş tarihi</label>
+                    <input type="datetime-local" name="ReturnDate" id="sRetDate" class="form-control" value="@Iso(f.ReturnDate)" min="@minDate" required />
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label">🎂 Sürücü yaşı</label>
+                    <input type="number" name="DriverAge" class="form-control" value="@f.DriverAge" min="18" max="85" required />
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="form-label">🚘 Marka</label>
+                    <select name="BrandId" class="form-select">
+                        <option value="">Tüm markalar</option>
+                        @foreach (var b in Model.Brands)
+                        {
+                            <option value="@b.Id">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="form-label">🗂️ Kategori</label>
+                    <select name="CategoryId" class="form-select">
+                        <option value="">Tüm kategoriler</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.Id">@c.Icon @c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <label class="form-label">⚙️ Vites</label>
+                    <select name="Transmission" class="form-select">
+                        <option value="">Fark etmez</option>
+                        @foreach (var t in Lookups.Transmissions)
+                        {
+                            <option>@t</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-3">
+                    <button type="submit" class="btn btn-aa btn-lg w-100">Müsait Araçları Bul 🔍</button>
+                </div>
+            </div>
+            <div class="search-hint" id="searchHint">⏱️ Kiralama süresi: <strong>3 gün</strong></div>
+        </form>
+    </div>
+</section>
+
+<!-- ================= SAYAÇLAR ================= -->
+<section class="stats-band">
+    <div class="container">
+        <div class="row text-center g-3">
+            <div class="col-6 col-md-3 reveal"><div class="stat"><span class="num" data-count="@Model.CarCount">0</span><span>Araç & Karavan</span></div></div>
+            <div class="col-6 col-md-3 reveal"><div class="stat"><span class="num" data-count="@Model.BrandCount">0</span><span>Marka</span></div></div>
+            <div class="col-6 col-md-3 reveal"><div class="stat"><span class="num" data-count="@Model.LocationCount">0</span><span>Teslim Noktası</span></div></div>
+            <div class="col-6 col-md-3 reveal"><div class="stat"><span class="num" data-count="@(1200 + Model.ReservationCount)">0</span><span>Mutlu Yolcu</span></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= KATEGORİLER ================= -->
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow">Kategoriler</span>
+            <h2>Yolculuğuna göre aracını seç</h2>
+        </div>
+        <div class="row g-3">
+            @foreach (var c in Model.Categories)
+            {
+                var count = Model.AllCars.Count(x => x.CategoryId == c.Id);
+                var isCaravan = c.Slug == "karavan";
+                <div class="col-6 col-md-4 col-lg reveal">
+                    <a class="cat-card @(isCaravan ? "is-caravan" : "")" href="@(isCaravan ? Url.Action("Caravans", "Cars") : Url.Action("Index", "Cars", new { CategoryId = c.Id }))">
+                        <span class="cat-icon">@c.Icon</span>
+                        <strong>@c.Name</strong>
+                        <small>@count araç</small>
+                        @if (isCaravan) { <span class="cat-new">Özel</span> }
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ================= FİLM ŞERİDİ ================= -->
+<section class="section film-section">
+    <div class="container">
+        <div class="section-head reveal d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="eyebrow">Tüm Filomuz</span>
+                <h2>Marka marka, renk renk 🎞️</h2>
+                <p class="text-muted mb-0">Üzerine gel, şerit dursun. Tıkla, detayları gör.</p>
+            </div>
+            <a asp-controller="Cars" asp-action="Index" class="btn btn-outline-dark">Tüm araçları listele ➜</a>
+        </div>
+    </div>
+    @for (var r = 0; r < rows.Count; r++)
+    {
+        var dir = r % 2 == 0 ? "right" : "left";
+        <div class="film-row film-@dir">
+            <div class="film-track" style="--duration:@(40 + r * 8)s">
+                @for (var copy = 0; copy < 2; copy++)
+                {
+                    foreach (var g in rows[r])
+                    {
+                        <div class="film-brand" aria-hidden="@(copy == 1 ? "true" : "false")">
+                            <span class="film-brand-name">@g.Key</span>
+                            <span class="film-brand-count">@g.Count() model</span>
+                        </div>
+                        foreach (var car in g)
+                        {
+                            <a class="film-car" asp-controller="Cars" asp-action="Detail" asp-route-id="@car.Id" tabindex="@(copy == 1 ? "-1" : "0")">
+                                <div class="film-car-visual"><partial name="_CarVisual" model="car" /></div>
+                                <div class="film-car-info">
+                                    <strong>@car.Model</strong>
+                                    <span><i class="color-dot" style="background:@car.ColorHex"></i>@car.Color</span>
+                                    <span class="film-price">@car.DailyPrice.ToString("N0") ₺/gün</span>
+                                </div>
+                            </a>
+                        }
+                    }
+                }
+            </div>
+        </div>
+    }
+</section>
+
+<!-- ================= ORTALAMA ÜCRET HESAPLAYICI (AJAX) ================= -->
+<section class="section bg-soft">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-5 reveal">
+                <span class="eyebrow">Ortalama Ücret Hesaplama</span>
+                <h2>Cebini düşün, sonra yola çık 💸</h2>
+                <p class="text-muted">Kategori, marka, tarih ve sürücü yaşını seç; filomuzdaki gerçek fiyatlardan ortalama, en düşük ve en yüksek kiralama bedelini anında hesaplayalım. Uzun kiralama indirimi ve genç sürücü ücreti otomatik dahil edilir.</p>
+                <ul class="check-list">
+                    <li>3+ gün <strong>%5</strong>, 7+ gün <strong>%10</strong>, 14+ gün <strong>%15</strong>, 30+ gün <strong>%20</strong> indirim</li>
+                    <li>25 yaş altı için günlük <strong>@PriceCalculator.YoungDriverDailyFee.ToString("N0") ₺</strong> genç sürücü ücreti</li>
+                    <li>Hesaplama sayfa yenilenmeden <strong>AJAX</strong> ile yapılır</li>
+                </ul>
+            </div>
+            <div class="col-lg-7 reveal">
+                <div class="calc-card">
+                    <form id="estimateForm" class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label">Kategori</label>
+                            <select name="categoryId" class="form-select">
+                                <option value="">Tümü</option>
+                                @foreach (var c in Model.Categories)
+                                {
+                                    <option value="@c.Id">@c.Icon @c.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label">Marka</label>
+                            <select name="brandId" class="form-select">
+                                <option value="">Tümü</option>
+                                @foreach (var b in Model.Brands)
+                                {
+                                    <option value="@b.Id">@b.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">Alış</label>
+                            <input type="datetime-local" name="pickupDate" class="form-control" value="@Iso(f.PickupDate)" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">Dönüş</label>
+                            <input type="datetime-local" name="returnDate" class="form-control" value="@Iso(f.ReturnDate)" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label">Sürücü yaşı</label>
+                            <input type="number" name="driverAge" class="form-control" value="30" min="18" max="85" />
+                        </div>
+                    </form>
+                    <div id="estimateResult" class="estimate-result mt-4">
+                        <div class="text-center text-muted py-4">Hesaplanıyor…</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= ÖNE ÇIKANLAR ================= -->
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="eyebrow">Öne Çıkanlar</span>
+                <h2>Bu hafta en çok bakılanlar ⭐</h2>
+            </div>
+            <a asp-controller="Cars" asp-action="Index" class="btn btn-outline-dark">Hepsini gör ➜</a>
+        </div>
+        <div class="row g-4">
+            @foreach (var car in Model.FeaturedCars)
+            {
+                <partial name="_CarCard" model="car" />
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ================= KARAVAN ================= -->
+<section class="caravan-band">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-5 reveal">
+                <span class="eyebrow light">🏕️ Ekstra Kategori</span>
+                <h2 class="text-white">Karavanla özgürlüğe bir adım</h2>
+                <p class="text-white-50">Mutfağı, yatağı, güneş paneli ve tentesiyle tekerlekli evini kirala. Fethiye ve Kapadokya karavan noktalarımızdan teslim al, rotayı sen çiz.</p>
+                <div class="d-flex gap-2 flex-wrap mb-4">
+                    <span class="pill-light">🛏️ 3-6 kişilik yatak</span>
+                    <span class="pill-light">🍳 Mutfak</span>
+                    <span class="pill-light">🚿 WC & Duş</span>
+                    <span class="pill-light">☀️ Güneş paneli</span>
+                </div>
+                <a asp-controller="Cars" asp-action="Caravans" class="btn btn-lime btn-lg">Karavanları Keşfet ➜</a>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-3">
+                    @foreach (var cv in Model.Caravans.Take(4))
+                    {
+                        <div class="col-sm-6 reveal">
+                            <a class="caravan-mini" asp-controller="Cars" asp-action="Detail" asp-route-id="@cv.Id">
+                                <partial name="_CarVisual" model="cv" />
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div><small>@cv.Brand?.Name</small><strong class="d-block">@cv.Model</strong></div>
+                                    <span class="price-tag">@cv.DailyPrice.ToString("N0") ₺</span>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= POPÜLER LOKASYONLAR ================= -->
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow">Popüler İller & Havalimanları</span>
+            <h2>Nereden almak istersin? 📍</h2>
+            <p class="text-muted">Bir lokasyona tıkla, arama formuna otomatik yerleşsin.</p>
+        </div>
+        <div class="row g-3">
+            @foreach (var l in Model.PopularLocations)
+            {
+                <div class="col-6 col-md-4 col-lg-3 reveal">
+                    <button type="button" class="loc-card w-100" data-pick-location="@l.Id">
+                        <span class="loc-code">@(l.IsAirport ? l.Code : "🏢")</span>
+                        <span class="loc-body">
+                            <strong>@l.Name</strong>
+                            <small>@l.City · @(l.IsAirport ? "Havalimanı" : "Şehir ofisi")</small>
+                        </span>
+                        <span class="loc-go">➜</span>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ================= NEDEN BİZ ================= -->
+<section class="section bg-dark-aa">
+    <div class="container">
+        <div class="section-head reveal text-center mx-auto">
+            <span class="eyebrow light">Neden AdımAkıl?</span>
+            <h2 class="text-white">Ayaklarına değil, aklına güven 🧠👣</h2>
+        </div>
+        <div class="row g-4">
+            @{
+                var why = new[]
+                {
+                    ("🔍", "Şeffaf fiyat", "Genç sürücü, tek yön, havalimanı bedeli… Hepsi rezervasyondan önce satır satır görünür."),
+                    ("🛡️", "Akıllı uyarılar", "Yaşına ya da ehliyet süresine uygun olmayan aracı seçersen seni baştan uyarırız."),
+                    ("✈️", "Havalimanında teslim", "Uçuş numaranı yaz, rötar olsa da aracın seni bekler."),
+                    ("🔁", "Kolay iptal", "Alışa 24 saatten fazla varsa rezervasyonunu tek tıkla iptal et."),
+                    ("⚡", "Elektrikli & hibrit filo", "Togg, Tesla, BYD ve hibritlerle hem cebini hem doğayı koru."),
+                    ("🏕️", "Karavan uzmanlığı", "Kamp ekipmanı dahil karavanlar ve rota önerileriyle tatilini planla.")
+                };
+            }
+            @foreach (var w in why)
+            {
+                <div class="col-md-6 col-lg-4 reveal">
+                    <div class="why-card">
+                        <span class="why-icon">@w.Item1</span>
+                        <h5>@w.Item2</h5>
+                        <p>@w.Item3</p>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="text-center mt-4 reveal"><a asp-controller="Home" asp-action="About" class="btn btn-lime">Daha fazlası ➜</a></div>
+    </div>
+</section>
+
+<!-- ================= NASIL ÇALIŞIR ================= -->
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal text-center mx-auto">
+            <span class="eyebrow">3 Adımda Kirala</span>
+            <h2>Adım adım, akıl akıl</h2>
+        </div>
+        <div class="row g-4 steps">
+            <div class="col-md-4 reveal"><div class="step"><span class="step-no">1</span><h5>Nereden – nereye?</h5><p>Alış ve dönüş noktasını, tarihleri ve sürücü yaşını seç.</p></div></div>
+            <div class="col-md-4 reveal"><div class="step"><span class="step-no">2</span><h5>Aracını seç</h5><p>Marka, renk, vites ve yakıta göre filtrele; fiyatı anında gör.</p></div></div>
+            <div class="col-md-4 reveal"><div class="step"><span class="step-no">3</span><h5>Kodunu al, yola çık</h5><p>Rezervasyon kodunla durumunu her an sorgula, teslim noktasında aracın hazır.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= YORUMLAR ================= -->
+<section class="section bg-soft">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow">Müşteri Yorumları</span>
+            <h2>Yolcularımız ne diyor? 💬</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4 reveal"><div class="quote-card"><p>“Antalya Havalimanı'nda 10 dakikada aracı teslim aldım. Fiyat ekranda ne yazıyorsa o, sürpriz yok.”</p><div class="who"><span class="avatar">E</span><div><strong>Elif Ç.</strong><small>Toyota Corolla Hybrid · ⭐⭐⭐⭐⭐</small></div></div></div></div>
+            <div class="col-md-4 reveal"><div class="quote-card"><p>“Fethiye'den karavan aldık, bir hafta Likya kıyılarını gezdik. Kamp ekipmanının dahil olması büyük artı.”</p><div class="who"><span class="avatar">M</span><div><strong>Mert & Ayşe</strong><small>Fiat Ducato Motokaravan · ⭐⭐⭐⭐⭐</small></div></div></div></div>
+            <div class="col-md-4 reveal"><div class="quote-card"><p>“23 yaşındayım, sistem genç sürücü ücretini baştan gösterdi ve yaşıma uygun araçları listeledi. Çok mantıklı.”</p><div class="who"><span class="avatar">C</span><div><strong>Can A.</strong><small>Renault Clio · ⭐⭐⭐⭐</small></div></div></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- ================= BLOG ================= -->
+@if (Model.LatestPosts.Any())
+{
+    <section class="section">
+        <div class="container">
+            <div class="section-head reveal d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <span class="eyebrow">Blog</span>
+                    <h2>Yola çıkmadan önce oku 📚</h2>
+                </div>
+                <a asp-controller="Blog" asp-action="Index" class="btn btn-outline-dark">Tüm yazılar ➜</a>
+            </div>
+            <div class="row g-4">
+                @foreach (var p in Model.LatestPosts)
+                {
+                    <div class="col-md-4 reveal">
+                        <a class="blog-card" asp-controller="Blog" asp-action="Detail" asp-route-id="@p.Slug">
+                            <div class="blog-cover">@if (!string.IsNullOrEmpty(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Title" /> } else { <span>@p.CoverEmoji</span> }</div>
+                            <div class="p-4">
+                                <span class="tag">@p.Tag</span>
+                                <h5 class="mt-2">@p.Title</h5>
+                                <p class="text-muted small mb-0">@p.Summary</p>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- ================= SSS ================= -->
+<section class="section pt-0">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4 reveal">
+                <span class="eyebrow">Sıkça Sorulanlar</span>
+                <h2>Aklına takılan bir şey mi var?</h2>
+                <p class="text-muted">Bulamazsan <a asp-controller="Contact" asp-action="Index">bize yaz</a>, aynı gün dönelim.</p>
+            </div>
+            <div class="col-lg-8 reveal">
+                <div class="accordion faq" id="faq">
+                    @{
+                        var faqs = new[]
+                        {
+                            ("Araç kiralamak için hangi belgeler gerekli?", "Geçerli sürücü belgesi, T.C. kimlik kartı veya pasaport ve depozito için sürücü adına kredi kartı yeterlidir."),
+                            ("Aracı farklı bir şehirde bırakabilir miyim?", "Evet. Aynı ilde farklı ofise bırakmada " + PriceCalculator.OneWaySameCityFee.ToString("N0") + " ₺, farklı ile bırakmada " + PriceCalculator.OneWayOtherCityFee.ToString("N0") + " ₺ tek yön ücreti uygulanır."),
+                            ("Genç sürücü ücreti nedir?", "25 yaş altı sürücüler için günlük " + PriceCalculator.YoungDriverDailyFee.ToString("N0") + " ₺ ek ücret uygulanır. Bazı araçlarda minimum yaş sınırı daha yüksektir."),
+                            ("Rezervasyonumu nasıl kontrol ederim?", "Üst menüdeki 'Rezervasyon Sorgula' sayfasından rezervasyon kodunuz ve e-posta adresinizle anında sorgulayabilirsiniz."),
+                            ("Karavan kiralamak için özel ehliyet gerekir mi?", "Filomuzdaki karavanlar 3.5 tonun altındadır; B sınıfı ehliyet yeterlidir. Ancak 25 yaş ve 3 yıllık ehliyet şartı vardır.")
+                        };
+                    }
+                    @for (var i = 0; i < faqs.Length; i++)
+                    {
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button @(i == 0 ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#faq-@(i)">@faqs[i].Item1</button>
+                            </h2>
+                            <div id="faq-@(i)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faq">
+                                <div class="accordion-body">@faqs[i].Item2</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        AA.initSearchForm('#searchForm');
+        AA.initEstimate('#estimateForm', '#estimateResult', '@Url.Action("Estimate", "Cars")');
+        document.querySelectorAll('[data-pick-location]').forEach(btn => btn.addEventListener('click', () => {
+            const sel = document.getElementById('sPickup');
+            sel.value = btn.dataset.pickLocation;
+            sel.dispatchEvent(new Event('change'));
+            document.getElementById('searchForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            sel.classList.add('flash'); setTimeout(() => sel.classList.remove('flash'), 1200);
+        }));
+    </script>
+}

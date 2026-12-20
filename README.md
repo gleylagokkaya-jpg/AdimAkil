@@ -17,15 +17,6 @@
 
 AdımAkıl, kullanıcıların havalimanı ve şehir ofislerinden online araç ve karavan kiralayabildiği bir web portalıdır. Kullanıcı alış ve dönüş yerini, tarihleri ve sürücü yaşını seçer, o tarihlerde müsait araçları görür ve tüm ücret kalemlerini önceden görerek rezervasyon yapar. Yönetici, yönetim panelinden filoyu, lokasyonları, rezervasyonları, blog içeriğini ve kullanıcıları yönetir.
 
-## Vize Kapsamında Yapılanlar
-
-- Veritabanı tasarımı (8 tablo: Cars, Brands, Categories, Locations, Reservations, Users, BlogPosts, ContactMessages)
-- Model ve ViewModel'lerin oluşturulması
-- SQL Server bağlantısı ve Code-First Migration işlemleri
-- Generic Repository yapısı
-- Yönetici (Admin) paneli tasarımı ve sayfaları
-- Cookie bazlı oturum açma ve rol ile yetkilendirme
-- AJAX kullanımı: anlık fiyat hesaplama, ortalama ücret hesaplama, araç filtreleme, rezervasyon sorgulama, iletişim formu, admin işlemleri
 
 ## Özellikler
 

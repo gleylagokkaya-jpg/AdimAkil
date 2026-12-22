@@ -44,5 +44,7 @@ namespace AdimAkil.Models
         public bool IsActive { get; set; } = true;
 
         public bool IsAirport => Type == "Havalimanı";
+
+        public ICollection<Car> Cars { get; set; } = new List<Car>();
     }
 }

@@ -1,6 +1,3 @@
-/* =========================================================
-   AdımAkıl – ortak JavaScript (AJAX, animasyon, formlar)
-   ========================================================= */
 window.AA = (function () {
     'use strict';
 
@@ -14,7 +11,6 @@ window.AA = (function () {
         return el ? el.value : '';
     }
 
-    // ---- Bildirim (toast) ----
     function toast(message, type = 'success') {
         const area = document.getElementById('toastArea');
         if (!area || !message) return;
@@ -28,7 +24,6 @@ window.AA = (function () {
         setTimeout(() => { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 400); }, 3800);
     }
 
-    // ---- AJAX POST (antiforgery token ile) ----
     async function post(url, data, asText = false) {
         const fd = data instanceof FormData ? data : new FormData();
         if (!(data instanceof FormData)) Object.entries(data || {}).forEach(([k, v]) => fd.append(k, v));
@@ -46,7 +41,6 @@ window.AA = (function () {
 
     function qs(form) { return new URLSearchParams(new FormData(form)).toString(); }
 
-    // ---- Kaydırınca beliren öğeler + sayaçlar ----
     function initReveal() {
         const io = new IntersectionObserver(entries => entries.forEach(e => {
             if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
@@ -74,7 +68,6 @@ window.AA = (function () {
         });
     }
 
-    // ---- Ana sayfa arama formu ----
     function initSearchForm(selector) {
         const form = document.querySelector(selector);
         if (!form) return;
@@ -100,7 +93,6 @@ window.AA = (function () {
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // ---- Ortalama ücret hesaplayıcı (AJAX GET) ----
     function initEstimate(formSel, resultSel, url) {
         const form = document.querySelector(formSel), box = document.querySelector(resultSel);
         if (!form || !box) return;
@@ -129,7 +121,6 @@ window.AA = (function () {
         run();
     }
 
-    // ---- Araç listesi filtreleme (AJAX partial view) ----
     function initCarFilter(formSel, gridSel) {
         const form = document.querySelector(formSel), grid = document.querySelector(gridSel);
         if (!form || !grid) return;
@@ -168,7 +159,6 @@ window.AA = (function () {
         showPrice();
     }
 
-    // ---- Rezervasyon formu: anlık fiyat (AJAX GET) ----
     function initBooking(formSel, boxSel) {
         const form = document.querySelector(formSel), box = document.querySelector(boxSel);
         if (!form || !box) return;
@@ -215,7 +205,6 @@ window.AA = (function () {
         run();
     }
 
-    // ---- Rezervasyon sorgulama (AJAX POST) ----
     function initLookup(formSel, resultSel) {
         const form = document.querySelector(formSel), box = document.querySelector(resultSel);
         if (!form || !box) return;
@@ -248,7 +237,6 @@ window.AA = (function () {
         }));
     }
 
-    // ---- İletişim formu (AJAX POST) ----
     function initContact(formSel) {
         const form = document.querySelector(formSel);
         if (!form) return;
@@ -267,7 +255,6 @@ window.AA = (function () {
         });
     }
 
-    // ---- Admin: canlı araç önizleme (AJAX GET partial) ----
     function initCarPreview(formSel, boxSel, url) {
         const form = document.querySelector(formSel), box = document.querySelector(boxSel);
         if (!form || !box) return;
@@ -293,7 +280,6 @@ window.AA = (function () {
         b.textContent = n; b.classList.toggle('d-none', !n);
     }
 
-    // ---- Admin: genel AJAX işlemleri (silme, aç/kapa, durum) ----
     function initAdminAjax() {
         document.addEventListener('click', async e => {
             const btn = e.target.closest('[data-ajax-delete]');
@@ -323,7 +309,90 @@ window.AA = (function () {
         });
     }
 
-    // ---- Sayfa açılışı ----
+    function initBlog() {
+        const likeBtn = document.getElementById('likeBtn');
+        likeBtn?.addEventListener('click', async () => {
+            if (likeBtn.dataset.auth !== 'true') {
+                toast('Beğenmek için giriş yapmalısın. Yönlendiriliyorsun…', 'warning');
+                setTimeout(() => location.href = likeBtn.dataset.login, 1200);
+                return;
+            }
+            likeBtn.disabled = true;
+            const res = await post(likeBtn.dataset.url, {});
+            likeBtn.disabled = false;
+            if (!res.success) { toast(res.message, 'danger'); return; }
+            likeBtn.classList.toggle('liked', res.liked);
+            likeBtn.setAttribute('aria-pressed', res.liked);
+            likeBtn.querySelector('.heart').textContent = res.liked ? '💛' : '🤍';
+            document.getElementById('likeCount').textContent = res.count;
+            if (res.liked) { likeBtn.classList.add('pop'); setTimeout(() => likeBtn.classList.remove('pop'), 500); }
+        });
+
+        const form = document.getElementById('commentForm');
+        const list = document.getElementById('commentList');
+        if (!list) return;
+        const setCount = d => document.querySelectorAll('[data-comment-count]').forEach(el => el.textContent = Math.max(0, (parseInt(el.textContent, 10) || 0) + d));
+
+        if (form) {
+            const ta = form.querySelector('textarea[name="Content"]');
+            const chars = document.getElementById('commentChars');
+            const parent = form.querySelector('input[name="ParentId"]');
+            const info = document.getElementById('replyInfo');
+            ta.addEventListener('input', () => chars.textContent = ta.value.length);
+            const clearReply = () => { parent.value = ''; info.classList.add('d-none'); };
+            document.getElementById('cancelReply')?.addEventListener('click', e => { e.preventDefault(); clearReply(); });
+
+            list.addEventListener('click', e => {
+                const btn = e.target.closest('[data-reply-to]');
+                if (!btn) return;
+                parent.value = btn.dataset.replyTo;
+                info.querySelector('span').textContent = btn.dataset.replyName;
+                info.classList.remove('d-none');
+                form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                ta.focus();
+            });
+
+            form.addEventListener('submit', async e => {
+                e.preventDefault();
+                if (ta.value.trim().length < 3) { toast('Yorum en az 3 karakter olmalı.', 'warning'); return; }
+                const btn = form.querySelector('[type=submit]');
+                btn.disabled = true;
+                const res = await post(form.action, new FormData(form), true);
+                btn.disabled = false;
+                if (res.html && res.html.includes('comment-item')) {
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = res.html.trim();
+                    const item = tmp.firstElementChild;
+                    const parentId = parent.value;
+                    const target = parentId ? document.querySelector(`#comment-${parentId} > .flex-grow-1 > .comment-replies`) : null;
+                    if (target) target.appendChild(item); else list.prepend(item);
+                    document.getElementById('noComments')?.remove();
+                    item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    ta.value = ''; chars.textContent = '0'; clearReply();
+                    setCount(1);
+                    toast('Yorumun yayınlandı, teşekkürler! 💬', 'success');
+                } else {
+                    toast(res.message || 'Yorum gönderilemedi.', 'danger');
+                }
+            });
+        }
+
+        list.addEventListener('click', async e => {
+            const btn = e.target.closest('[data-delete-comment]');
+            if (!btn) return;
+            if (!confirm('Yorum silinsin mi? Yanıtları da silinir.')) return;
+            const res = await post(list.dataset.deleteUrl, { id: btn.dataset.deleteComment });
+            toast(res.message, res.success ? 'success' : 'danger');
+            if (res.success) {
+                const item = document.getElementById('comment-' + btn.dataset.deleteComment);
+                const removed = 1 + (item?.querySelectorAll('.comment-item').length || 0);
+                item?.classList.add('removing');
+                setTimeout(() => item?.remove(), 350);
+                setCount(-removed);
+            }
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         initReveal();
         initSelected();
@@ -338,9 +407,9 @@ window.AA = (function () {
             toast('Teşekkürler! Kampanyalarımızdan ilk sen haberdar olacaksın. 🎉', 'success');
         });
         document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
-            navigator.clipboard?.writeText(b.dataset.copy).then(() => toast('Kod kopyalandı: ' + b.dataset.copy, 'success'));
+            navigator.clipboard?.writeText(b.dataset.copy).then(() => toast('Kopyalandı: ' + b.dataset.copy, 'success'));
         }));
     });
 
-    return { toast, post, money, initSearchForm, initEstimate, initCarFilter, initBooking, initLookup, initCancelButtons, initContact, initCarPreview, setUnread };
+    return { toast, post, esc, money, initSearchForm, initEstimate, initCarFilter, initBooking, initLookup, initCancelButtons, initContact, initCarPreview, setUnread, initBlog };
 })();

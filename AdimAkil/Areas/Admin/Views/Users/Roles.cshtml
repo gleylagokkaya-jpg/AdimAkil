@@ -1,0 +1,31 @@
+@model UserRolesViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Yetkileri";
+}
+<div class="admin-card" style="max-width:720px">
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="avatar avatar-lg">@(Model.FullName.Length > 0 ? Model.FullName[..1] : "?")</span>
+        <div>
+            <h5 class="mb-0">@Model.FullName</h5>
+            <div class="small text-muted">@Model.Email · @Model.Phone · Kayıt: @Model.CreatedAt.ToString("dd.MM.yyyy") · @Model.ReservationCount rezervasyon</div>
+        </div>
+    </div>
+    <form asp-action="Roles" method="post">
+        <input type="hidden" asp-for="Id" />
+        <p class="small text-muted">Kullanıcının sahip olacağı rolleri işaretleyin. <strong>Admin</strong> tüm paneli, <strong>Personel</strong> rezervasyon, araç takip ve raporları yönetir; <strong>Uye</strong> sitedeki müşteridir.</p>
+        <div class="d-flex flex-column gap-2 mb-3">
+            @foreach (var r in Model.AllRoles)
+            {
+                <label class="role-option @(r.Selected ? "checked" : "")">
+                    <input type="checkbox" class="form-check-input" name="SelectedRoles" value="@r.Name" checked="@r.Selected" />
+                    <span>
+                        <strong>@r.Name</strong> @if (r.IsSystem) { <span class="badge text-bg-light border">sistem</span> }
+                        <small class="d-block text-muted">@r.Description</small>
+                    </span>
+                </label>
+            }
+        </div>
+        <button type="submit" class="btn btn-aa">💾 Yetkileri Kaydet</button>
+        <a asp-action="Index" class="btn btn-light">Vazgeç</a>
+    </form>
+</div>

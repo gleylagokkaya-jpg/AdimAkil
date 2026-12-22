@@ -23,18 +23,14 @@ namespace AdimAkil.Services
         public List<PriceLine> Lines { get; set; } = new();
     }
 
-    /// <summary>
-    /// AdımAkıl fiyatlandırma kuralları. Tüm hesaplama sunucu tarafında yapılır,
-    /// AJAX ile anlık olarak arayüze gönderilir.
-    /// </summary>
     public static class PriceCalculator
     {
-        public const decimal YoungDriverDailyFee = 200m;   // 25 yaş altı
+        public const decimal YoungDriverDailyFee = 200m;
         public const decimal AdditionalDriverDaily = 150m;
         public const decimal ChildSeatDaily = 100m;
         public const decimal FullInsuranceDaily = 350m;
-        public const decimal OneWayOtherCityFee = 1500m;   // farklı ile bırakma
-        public const decimal OneWaySameCityFee = 300m;     // aynı ilde farklı ofis
+        public const decimal OneWayOtherCityFee = 1500m;
+        public const decimal OneWaySameCityFee = 300m;
         public const int MaxDays = 90;
 
         public static int GetDiscountRate(int days) =>

@@ -17,6 +17,19 @@ namespace AdimAkil.Models
         public int CategoryId { get; set; }
         public Category? Category { get; set; }
 
+        [Display(Name = "Plaka")]
+        [Required(ErrorMessage = "Plaka giriniz!")]
+        [StringLength(15)]
+        public string Plate { get; set; } = string.Empty;
+
+        [Display(Name = "Bulunduğu Lokasyon")]
+        public int? CurrentLocationId { get; set; }
+        public Location? CurrentLocation { get; set; }
+
+        [Display(Name = "Kilometre")]
+        [Range(0, 2000000, ErrorMessage = "Geçerli bir kilometre giriniz!")]
+        public int Mileage { get; set; }
+
         [Display(Name = "Model")]
         [Required(ErrorMessage = "Model adını giriniz!")]
         [StringLength(60)]

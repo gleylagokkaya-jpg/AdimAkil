@@ -1,21 +1,35 @@
-@model List<Reservation>
+@model MyReservationsViewModel
 @{
     ViewData["Title"] = "Rezervasyonlarım";
+    var tabs = new[]
+    {
+        ("all", "Tümü", Model.AllCount),
+        ("upcoming", "Yaklaşan", Model.UpcomingCount),
+        ("active", "Kirada", Model.ActiveCount),
+        ("past", "Geçmiş", Model.PastCount),
+        ("cancelled", "İptal", Model.CancelledCount)
+    };
 }
 <section class="page-hero">
     <div class="container">
-        <span class="eyebrow light">👤 @User.GetFullName()</span>
+        <span class="eyebrow light">👤 @Model.FullName</span>
         <h1>Rezervasyonlarım</h1>
-        <p class="mb-0">Geçmiş ve yaklaşan tüm kiralamaların burada.</p>
+        <p class="mb-0">Geçmiş ve yaklaşan tüm kiralamaların burada. Toplam harcaman: <strong>@Model.TotalSpent.ToString("N0") ₺</strong></p>
     </div>
 </section>
 <section class="section pt-4">
     <div class="container" style="max-width:960px">
-        @if (!Model.Any())
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @foreach (var t in tabs)
+            {
+                <a asp-action="MyReservations" asp-route-filter="@t.Item1" class="chip-link @(Model.Filter == t.Item1 ? "active" : "")">@t.Item2 <small>(@t.Item3)</small></a>
+            }
+        </div>
+        @if (!Model.Reservations.Any())
         {
             <div class="empty-state">
                 <div class="empty-icon">🧾</div>
-                <h4>Henüz rezervasyonun yok</h4>
+                <h4>@(Model.AllCount == 0 ? "Henüz rezervasyonun yok" : "Bu filtrede rezervasyon yok")</h4>
                 <p class="text-muted">İlk adımı at, aracını seç!</p>
                 <a asp-controller="Cars" asp-action="Index" class="btn btn-aa">Araçlara göz at</a>
             </div>
@@ -23,7 +37,7 @@
         else
         {
             <div class="d-flex flex-column gap-4">
-                @foreach (var r in Model)
+                @foreach (var r in Model.Reservations)
                 {
                     <partial name="_ReservationCard" model="r" />
                 }

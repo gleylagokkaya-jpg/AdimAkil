@@ -46,5 +46,8 @@ namespace AdimAkil.Models
         public bool IsPublished { get; set; } = true;
 
         public int ViewCount { get; set; }
+
+        public ICollection<BlogComment> Comments { get; set; } = new List<BlogComment>();
+        public ICollection<BlogLike> Likes { get; set; } = new List<BlogLike>();
     }
 }

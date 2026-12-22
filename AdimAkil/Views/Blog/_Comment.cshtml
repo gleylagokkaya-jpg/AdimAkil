@@ -1,0 +1,29 @@
+@model BlogCommentViewModel
+<div class="comment-item fade-in @(Model.ParentId.HasValue ? "is-reply" : "")" id="comment-@Model.Id" data-comment-id="@Model.Id">
+    <span class="avatar">@Model.Initial</span>
+    <div class="flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+                <strong>@Model.UserFullName</strong>
+                <small class="text-muted ms-1" title="@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")">@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</small>
+            </div>
+            <div class="d-flex gap-1">
+                @if (Model.CanReply)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-reply-to="@Model.Id" data-reply-name="@Model.UserFullName">↩ Yanıtla</button>
+                }
+                @if (Model.CanDelete)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none ms-2" data-delete-comment="@Model.Id">Sil</button>
+                }
+            </div>
+        </div>
+        <p class="mb-0 mt-1 comment-text">@Model.Content</p>
+        <div class="comment-replies">
+            @foreach (var reply in Model.Replies)
+            {
+                <partial name="_Comment" model="reply" />
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,167 @@
+@model AdminReportViewModel
+@{
+    ViewData["Title"] = "Raporlar";
+    string D(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? "";
+    var exportUrl = Url.Action("Export", new
+    {
+        From = D(Model.From), To = D(Model.To), Model.LocationId, Model.CategoryId, Model.BrandId, Model.Status, Model.IncludeCancelled
+    });
+    var presets = new[]
+    {
+        ("Bu ay", new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1)),
+        ("Son 30 gün", DateTime.Today.AddDays(-30), DateTime.Today),
+        ("Son 3 ay", DateTime.Today.AddMonths(-3), DateTime.Today),
+        ("Bu yıl", new DateTime(DateTime.Today.Year, 1, 1), new DateTime(DateTime.Today.Year, 12, 31))
+    };
+}
+
+@functions {
+    void Breakdown(string title, List<(string Label, int Count, int Days, decimal Revenue)> rows)
+    {
+        var max = rows.Select(r => r.Revenue).DefaultIfEmpty(0).Max();
+        <div class="admin-card h-100">
+            <div class="admin-card-head"><h5>@title</h5></div>
+            @if (!rows.Any())
+            {
+                <p class="text-muted small mb-0">Veri yok.</p>
+            }
+            else
+            {
+                <table class="table table-sm report-table mb-0">
+                    <thead><tr><th></th><th class="text-end">Adet</th><th class="text-end">Gün</th><th class="text-end">Ciro</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in rows)
+                        {
+                            <tr>
+                                <td>
+                                    @r.Label
+                                    <div class="report-bar"><span style="width:@(max == 0 ? 0 : (int)(r.Revenue * 100 / max))%"></span></div>
+                                </td>
+                                <td class="text-end">@r.Count</td>
+                                <td class="text-end">@r.Days</td>
+                                <td class="text-end fw-semibold">@r.Revenue.ToString("N0") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    }
+}
+
+<div class="admin-card mb-4 no-print">
+    <form method="get" class="row g-2 align-items-end" id="reportForm">
+        <div class="col-6 col-md-2">
+            <label class="form-label small">Alış tarihi (başlangıç)</label>
+            <input type="date" name="From" value="@D(Model.From)" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small">Alış tarihi (bitiş)</label>
+            <input type="date" name="To" value="@D(Model.To)" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Lokasyon (alış)</label>
+            <select name="LocationId" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var l in Model.Locations) { <option value="@l.Id" selected="@(Model.LocationId == l.Id)">@l.City · @l.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Kategori</label>
+            <select name="CategoryId" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Icon @c.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Marka</label>
+            <select name="BrandId" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                @foreach (var b in Model.Brands) { <option value="@b.Id" selected="@(Model.BrandId == b.Id)">@b.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Durum</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">İptaller hariç tümü</option>
+                @foreach (ReservationStatus s in Enum.GetValues(typeof(ReservationStatus)))
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@s.ToText()</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-2">
+            <div class="form-check form-switch m-0 me-2">
+                <input class="form-check-input" type="checkbox" name="IncludeCancelled" value="true" id="incCancel" checked="@Model.IncludeCancelled" />
+                <label class="form-check-label small" for="incCancel">İptalleri listeye dahil et</label>
+            </div>
+            @foreach (var p in presets)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-From="@D(p.Item2)" asp-route-To="@D(p.Item3)">@p.Item1</a>
+            }
+            <button type="submit" class="btn btn-sm btn-aa ms-auto">📊 Raporu oluştur</button>
+            <a href="@exportUrl" class="btn btn-sm btn-success">⬇️ Excel (CSV)</a>
+            <button type="button" class="btn btn-sm btn-dark" onclick="window.print()">🖨️ Yazdır</button>
+        </div>
+    </form>
+</div>
+
+<div class="print-only mb-3">
+    <h3>AdımAkıl Araç Kiralama — Rapor</h3>
+    <div class="small">Dönem: @Model.From?.ToString("dd.MM.yyyy") – @Model.To?.ToString("dd.MM.yyyy") · Oluşturan: @User.GetFullName() · @DateTime.Now.ToString("dd.MM.yyyy HH:mm")</div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="kpi kpi-orange"><span class="kpi-icon">🧾</span><div><small>Rezervasyon</small><strong>@Model.ReservationCount</strong><span>@Model.CancelledCount iptal · @Model.CustomerCount müşteri</span></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi kpi-lime"><span class="kpi-icon">💰</span><div><small>Ciro (iptal hariç)</small><strong>@Model.TotalRevenue.ToString("N0") ₺</strong><span>Ortalama: @Model.AverageRevenue.ToString("N0") ₺ / rezervasyon</span></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi kpi-blue"><span class="kpi-icon">📅</span><div><small>Kiralama günü</small><strong>@Model.TotalDays</strong><span>Ortalama süre: @Model.AverageDays.ToString("0.0") gün</span></div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi kpi-dark"><span class="kpi-icon">📈</span><div><small>Filo doluluk oranı</small><strong>%@Model.OccupancyRate.ToString("0.0")</strong><span>Seçilen dönem ve filtreye göre</span></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">@{ Breakdown("📍 Lokasyon bazında (alış)", Model.ByLocation); }</div>
+    <div class="col-lg-6">@{ Breakdown("🗓️ Aylara göre", Model.ByMonth); }</div>
+    <div class="col-lg-4">@{ Breakdown("🗂️ Kategori bazında", Model.ByCategory); }</div>
+    <div class="col-lg-4">@{ Breakdown("🏷️ Marka bazında", Model.ByBrand); }</div>
+    <div class="col-lg-4">@{ Breakdown("🔄 Duruma göre", Model.ByStatus); }</div>
+    <div class="col-12">@{ Breakdown("🏆 En çok kazandıran 10 araç (plaka)", Model.TopCars); }</div>
+</div>
+
+<div class="admin-card">
+    <div class="admin-card-head">
+        <h5>📋 Detay liste <span class="badge text-bg-light border">@Model.Rows.Count</span></h5>
+        <input type="search" class="form-control form-control-sm no-print" placeholder="Tabloda ara…" style="max-width:220px" id="rowFilter" />
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm admin-table align-middle" id="reportRows">
+            <thead><tr><th>Kod</th><th>Plaka</th><th>Araç</th><th>Müşteri</th><th>Alış</th><th>Dönüş</th><th class="text-end">Gün</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td><a asp-controller="Reservations" asp-action="Detail" asp-route-id="@r.Id">@r.Code</a></td>
+                        <td><span class="plate plate-sm">@r.CarPlate</span></td>
+                        <td class="small">@r.CarFullName</td>
+                        <td class="small">@r.FullName</td>
+                        <td class="small">@r.PickupLocationName<br />@r.PickupDate.ToString("dd.MM.yyyy")</td>
+                        <td class="small">@r.ReturnLocationName<br />@r.ReturnDate.ToString("dd.MM.yyyy")</td>
+                        <td class="text-end">@r.TotalDays</td>
+                        <td class="text-end fw-semibold">@r.TotalPrice.ToString("N0") ₺</td>
+                        <td><span class="badge text-bg-@r.StatusBadge">@r.StatusText</span></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold"><td colspan="6">Toplam (iptal hariç)</td><td class="text-end">@Model.TotalDays</td><td class="text-end">@Model.TotalRevenue.ToString("N0") ₺</td><td></td></tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.getElementById('rowFilter')?.addEventListener('input', e => {
+            const t = e.target.value.toLocaleLowerCase('tr');
+            document.querySelectorAll('#reportRows tbody tr').forEach(tr => tr.style.display = tr.textContent.toLocaleLowerCase('tr').includes(t) ? '' : 'none');
+        });
+    </script>
+}

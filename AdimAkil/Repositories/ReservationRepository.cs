@@ -1,5 +1,6 @@
 using AdimAkil.Data;
 using AdimAkil.Models;
+using AdimAkil.Repositories.Criteria;
 using Microsoft.EntityFrameworkCore;
 
 namespace AdimAkil.Repositories
@@ -17,13 +18,53 @@ namespace AdimAkil.Repositories
             .Include(r => r.ReturnLocation)
             .Include(r => r.User);
 
-        public List<Reservation> GetListWithDetails(ReservationStatus? status = null, string? q = null)
+        public List<Reservation> Search(ReservationSearchCriteria f)
         {
             var query = WithDetails();
-            if (status.HasValue) query = query.Where(r => r.Status == status);
-            if (!string.IsNullOrWhiteSpace(q))
-                query = query.Where(r => r.Code.Contains(q) || r.FullName.Contains(q) || r.Email.Contains(q));
-            return query.OrderByDescending(r => r.CreatedAt).ToList();
+            if (f.Status.HasValue) query = query.Where(r => r.Status == f.Status);
+            if (!string.IsNullOrWhiteSpace(f.Q))
+            {
+                var t = f.Q.Trim();
+                var plateKey = Services.PlateHelper.Key(t);
+                query = query.Where(r => r.Code.Contains(t) || r.FullName.Contains(t) || r.Email.Contains(t)
+                                      || r.Phone.Contains(t)
+                                      || (plateKey != "" && r.Car!.Plate.Replace(" ", "").Contains(plateKey)));
+            }
+            if (f.From.HasValue) query = query.Where(r => r.PickupDate >= f.From.Value);
+            if (f.To.HasValue)
+            {
+                var to = f.To.Value.Date.AddDays(1);
+                query = query.Where(r => r.PickupDate < to);
+            }
+            if (f.LocationId.HasValue && f.LocationId > 0)
+                query = query.Where(r => r.PickupLocationId == f.LocationId || r.ReturnLocationId == f.LocationId);
+            if (f.CarId.HasValue && f.CarId > 0) query = query.Where(r => r.CarId == f.CarId);
+
+            query = f.Sort switch
+            {
+                "pickup" => query.OrderBy(r => r.PickupDate),
+                "pickup_desc" => query.OrderByDescending(r => r.PickupDate),
+                "total" => query.OrderByDescending(r => r.TotalPrice),
+                _ => query.OrderByDescending(r => r.CreatedAt)
+            };
+            return query.ToList();
+        }
+
+        public List<Reservation> GetForReport(ReportCriteria f)
+        {
+            var query = WithDetails();
+            if (f.Status.HasValue) query = query.Where(r => r.Status == f.Status);
+            else if (!f.IncludeCancelled) query = query.Where(r => r.Status != ReservationStatus.Cancelled);
+            if (f.From.HasValue) query = query.Where(r => r.PickupDate >= f.From.Value);
+            if (f.To.HasValue)
+            {
+                var to = f.To.Value.Date.AddDays(1);
+                query = query.Where(r => r.PickupDate < to);
+            }
+            if (f.LocationId.HasValue && f.LocationId > 0) query = query.Where(r => r.PickupLocationId == f.LocationId);
+            if (f.CategoryId.HasValue && f.CategoryId > 0) query = query.Where(r => r.Car!.CategoryId == f.CategoryId);
+            if (f.BrandId.HasValue && f.BrandId > 0) query = query.Where(r => r.Car!.BrandId == f.BrandId);
+            return query.OrderBy(r => r.PickupDate).ToList();
         }
 
         public Reservation? GetDetail(int id) => WithDetails().FirstOrDefault(r => r.Id == id);
@@ -64,6 +105,11 @@ namespace AdimAkil.Repositories
             var r = _dbSet.Find(id);
             if (r == null) return false;
             r.Status = status;
+            if (status == ReservationStatus.Completed)
+            {
+                var car = _context.Cars.Find(r.CarId);
+                if (car != null) car.CurrentLocationId = r.ReturnLocationId;
+            }
             _context.SaveChanges();
             return true;
         }

@@ -1,4 +1,4 @@
-@model BlogPost
+@model BlogPostViewModel
 @{
     var isNew = Model.Id == 0;
     ViewData["Title"] = isNew ? "Yeni Blog Yazısı" : "Blog Yazısını Düzenle";
@@ -6,6 +6,10 @@
 <div class="admin-card">
     <form asp-action="@(isNew ? "Add" : "Edit")" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        @if (!isNew)
+        {
+            <p class="small text-muted">🔗 /Blog/Detail/@Model.Slug · 📅 @Model.CreatedAt.ToString("dd.MM.yyyy") · 👁️ @Model.ViewCount okunma</p>
+        }
         <input type="hidden" asp-for="Id" />
         <div class="row g-3">
             <div class="col-md-8">

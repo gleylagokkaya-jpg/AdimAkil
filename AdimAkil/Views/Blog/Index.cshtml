@@ -1,44 +1,102 @@
-@model List<BlogPost>
+@model BlogListViewModel
 @{
     ViewData["Title"] = "Blog";
-    var tags = ViewBag.Tags as List<string> ?? new();
-    var active = ViewBag.ActiveTag as string;
+    var sorts = new[] { ("newest", "En yeni"), ("popular", "En çok okunan"), ("liked", "En çok beğenilen"), ("commented", "En çok yorumlanan") };
+    var sort = string.IsNullOrEmpty(Model.Sort) ? "newest" : Model.Sort;
 }
 <section class="page-hero">
     <div class="container">
         <span class="eyebrow light">📚 AdımAkıl Blog</span>
         <h1>Yola çıkmadan önce bir adım düşün</h1>
-        <p class="mb-0">Kiralama rehberleri, karavan rotaları, elektrikli araç ipuçları.</p>
+        <p class="mb-0">Kiralama rehberleri, karavan rotaları, elektrikli araç ipuçları. Beğen, yorum yap, paylaş!</p>
     </div>
 </section>
 <section class="section pt-4">
     <div class="container">
-        <div class="d-flex flex-wrap gap-2 mb-4">
-            <a asp-action="Index" class="chip-link @(string.IsNullOrEmpty(active) ? "active" : "")">Tümü</a>
-            @foreach (var t in tags)
-            {
-                <a asp-action="Index" asp-route-tag="@t" class="chip-link @(active == t ? "active" : "")">@t</a>
-            }
-        </div>
         <div class="row g-4">
-            @foreach (var p in Model)
-            {
-                <div class="col-md-6 col-lg-4 reveal">
-                    <a class="blog-card" asp-action="Detail" asp-route-id="@p.Slug">
-                        <div class="blog-cover">@if (!string.IsNullOrEmpty(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Title" /> } else { <span>@p.CoverEmoji</span> }</div>
-                        <div class="p-4">
-                            <div class="d-flex justify-content-between small text-muted"><span class="tag">@p.Tag</span><span>@p.CreatedAt.ToString("dd MMMM yyyy")</span></div>
-                            <h5 class="mt-2">@p.Title</h5>
-                            <p class="text-muted small mb-2">@p.Summary</p>
-                            <span class="small text-muted">👁️ @p.ViewCount · ✍️ @p.Author</span>
-                        </div>
-                    </a>
+            <div class="col-lg-9">
+                <form method="get" asp-action="Index" class="blog-search mb-3">
+                    <input type="hidden" name="Tag" value="@Model.Tag" />
+                    <div class="input-group">
+                        <span class="input-group-text">🔎</span>
+                        <input type="search" name="Q" value="@Model.Q" class="form-control" placeholder="Yazılarda ara: karavan, depozito, elektrikli…" />
+                        <select name="Sort" class="form-select" style="max-width:220px" onchange="this.form.submit()">
+                            @foreach (var s in sorts)
+                            {
+                                <option value="@s.Item1" selected="@(sort == s.Item1)">@s.Item2</option>
+                            }
+                        </select>
+                        <button class="btn btn-aa" type="submit">Ara</button>
+                    </div>
+                </form>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a asp-action="Index" asp-route-Q="@Model.Q" asp-route-Sort="@Model.Sort" class="chip-link @(string.IsNullOrEmpty(Model.Tag) ? "active" : "")">Tümü</a>
+                    @foreach (var t in Model.Tags)
+                    {
+                        <a asp-action="Index" asp-route-Tag="@t" asp-route-Q="@Model.Q" asp-route-Sort="@Model.Sort" class="chip-link @(Model.Tag == t ? "active" : "")">#@t</a>
+                    }
                 </div>
-            }
-            @if (!Model.Any())
-            {
-                <div class="col-12"><div class="empty-state"><div class="empty-icon">📝</div><h4>Henüz yazı yok</h4></div></div>
-            }
+                <p class="small text-muted mb-3">
+                    <strong>@Model.TotalCount</strong> yazı bulundu
+                    @if (!string.IsNullOrEmpty(Model.Q)) { <span>· "<strong>@Model.Q</strong>" araması</span> }
+                    @if (!string.IsNullOrEmpty(Model.Tag)) { <span>· #@Model.Tag etiketi</span> }
+                    @if (!string.IsNullOrEmpty(Model.Q) || !string.IsNullOrEmpty(Model.Tag)) { <a asp-action="Index" class="ms-2">Filtreyi temizle</a> }
+                </p>
+                <div class="row g-4">
+                    @foreach (var p in Model.Posts)
+                    {
+                        <div class="col-md-6 col-xl-4 reveal">
+                            <partial name="_BlogCard" model="p" />
+                        </div>
+                    }
+                    @if (!Model.Posts.Any())
+                    {
+                        <div class="col-12"><div class="empty-state"><div class="empty-icon">📝</div><h4>Aradığın kriterde yazı bulunamadı</h4><a asp-action="Index" class="btn btn-aa mt-2">Tüm yazılar</a></div></div>
+                    }
+                </div>
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="mt-4" aria-label="Sayfalama">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-Page="@(Model.Page - 1)" asp-route-Q="@Model.Q" asp-route-Tag="@Model.Tag" asp-route-Sort="@Model.Sort">‹ Önceki</a>
+                            </li>
+                            @for (var i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.Page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-Page="@i" asp-route-Q="@Model.Q" asp-route-Tag="@Model.Tag" asp-route-Sort="@Model.Sort">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-Page="@(Model.Page + 1)" asp-route-Q="@Model.Q" asp-route-Tag="@Model.Tag" asp-route-Sort="@Model.Sort">Sonraki ›</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+            <aside class="col-lg-3">
+                <div class="panel">
+                    <h6 class="mb-3">🔥 En çok okunanlar</h6>
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var p in Model.PopularPosts)
+                        {
+                            <partial name="_BlogCard" model="p" />
+                        }
+                    </div>
+                </div>
+                <div class="panel mt-4 text-center">
+                    <div class="fs-2">💬</div>
+                    <p class="small mb-2">Yazıları beğenmek ve yorum yapmak için üye ol.</p>
+                    @if (User.Identity?.IsAuthenticated != true)
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-aa btn-sm">Üye Ol</a>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-success">Giriş yaptın ✓</span>
+                    }
+                </div>
+            </aside>
         </div>
     </div>
 </section>

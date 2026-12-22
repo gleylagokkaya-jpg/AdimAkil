@@ -1,4 +1,4 @@
-@model Car
+@model CarFormViewModel
 @{
     var isNew = Model.Id == 0;
     ViewData["Title"] = isNew ? "Yeni Araç Ekle" : "Araç Düzenle";
@@ -10,9 +10,26 @@
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <input type="hidden" asp-for="Id" />
                 <div class="row g-3">
+                    <div class="col-12"><h6 class="form-section">🔖 Kimlik ve konum</h6></div>
+                    <div class="col-md-4">
+                        <label asp-for="Plate" class="form-label"></label>
+                        <input asp-for="Plate" class="form-control plate-input" placeholder="34 ABC 123" autocomplete="off" />
+                        <span asp-validation-for="Plate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="CurrentLocationId" class="form-label"></label>
+                        <select asp-for="CurrentLocationId" asp-items="Model.Locations" class="form-select"><option value="">Seçiniz</option></select>
+                        <span asp-validation-for="CurrentLocationId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Mileage" class="form-label"></label>
+                        <input asp-for="Mileage" class="form-control" />
+                        <span asp-validation-for="Mileage" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12"><h6 class="form-section">🚘 Araç bilgileri</h6></div>
                     <div class="col-md-4">
                         <label asp-for="BrandId" class="form-label"></label>
-                        <select asp-for="BrandId" asp-items="ViewBag.Brands" class="form-select"><option value="0">Seçiniz</option></select>
+                        <select asp-for="BrandId" asp-items="Model.Brands" class="form-select"><option value="0">Seçiniz</option></select>
                         <span asp-validation-for="BrandId" class="text-danger small"></span>
                     </div>
                     <div class="col-md-4">
@@ -22,7 +39,7 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="CategoryId" class="form-label"></label>
-                        <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"><option value="0">Seçiniz</option></select>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"><option value="0">Seçiniz</option></select>
                         <span asp-validation-for="CategoryId" class="text-danger small"></span>
                     </div>
 
@@ -42,16 +59,16 @@
                     </div>
                     <div class="col-md-4">
                         <label asp-for="BodyType" class="form-label"></label>
-                        <select asp-for="BodyType" asp-items="ViewBag.BodyTypes" class="form-select" data-preview="body"></select>
+                        <select asp-for="BodyType" asp-items="new SelectList(Lookups.BodyTypes)" class="form-select" data-preview="body"></select>
                     </div>
 
                     <div class="col-md-3">
                         <label asp-for="FuelType" class="form-label"></label>
-                        <select asp-for="FuelType" asp-items="ViewBag.FuelTypes" class="form-select"></select>
+                        <select asp-for="FuelType" asp-items="new SelectList(Lookups.FuelTypes)" class="form-select"></select>
                     </div>
                     <div class="col-md-3">
                         <label asp-for="Transmission" class="form-label"></label>
-                        <select asp-for="Transmission" asp-items="ViewBag.Transmissions" class="form-select"></select>
+                        <select asp-for="Transmission" asp-items="new SelectList(Lookups.Transmissions)" class="form-select"></select>
                     </div>
                     <div class="col-4 col-md-2">
                         <label asp-for="Seats" class="form-label"></label>
@@ -80,6 +97,7 @@
                     <div class="col-md-4">
                         <label asp-for="SleepingCapacity" class="form-label"></label>
                         <input asp-for="SleepingCapacity" class="form-control" placeholder="Sadece karavanlar" />
+                        <span asp-validation-for="SleepingCapacity" class="text-danger small"></span>
                     </div>
 
                     <div class="col-6 col-md-3">
@@ -114,6 +132,7 @@
                     <div class="col-12">
                         <label asp-for="ImageUrl" class="form-label"></label>
                         <input asp-for="ImageUrl" class="form-control" placeholder="https://… (boş bırakılırsa renkli çizim gösterilir)" />
+                        <span asp-validation-for="ImageUrl" class="text-danger small"></span>
                     </div>
                     <div class="col-12 d-flex gap-4">
                         <div class="form-check form-switch">
@@ -137,7 +156,7 @@
         <div class="admin-card sticky-top" style="top:90px">
             <h6 class="text-muted">Canlı önizleme</h6>
             <div class="preview-box" id="carPreview">
-                <partial name="~/Views/Shared/_CarVisual.cshtml" model="Model" />
+                <partial name="~/Views/Shared/_CarVisual.cshtml" model="Model.Visual" />
             </div>
             <p class="small text-muted mt-2 mb-0">Renk ve kasa tipini değiştirdikçe araç çizimi anında güncellenir. Görsel URL girilirse sitede fotoğraf gösterilir.</p>
         </div>

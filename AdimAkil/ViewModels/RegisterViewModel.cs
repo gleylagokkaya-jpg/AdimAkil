@@ -2,24 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace AdimAkil.ViewModels
 {
-    public class LoginViewModel
-    {
-        [Display(Name = "E-posta")]
-        [Required(ErrorMessage = "E-posta giriniz!")]
-        [EmailAddress(ErrorMessage = "Geçerli bir e-posta giriniz!")]
-        public string Email { get; set; } = string.Empty;
-
-        [Display(Name = "Şifre")]
-        [Required(ErrorMessage = "Şifre giriniz!")]
-        [DataType(DataType.Password)]
-        public string Password { get; set; } = string.Empty;
-
-        [Display(Name = "Beni hatırla")]
-        public bool RememberMe { get; set; }
-
-        public string? ReturnUrl { get; set; }
-    }
-
     public class RegisterViewModel
     {
         [Display(Name = "Ad Soyad")]
@@ -47,5 +29,8 @@ namespace AdimAkil.ViewModels
         [Compare(nameof(Password), ErrorMessage = "Şifreler uyuşmuyor!")]
         [DataType(DataType.Password)]
         public string ConfirmPassword { get; set; } = string.Empty;
+
+        [Display(Name = "Kiralama koşullarını ve KVKK metnini okudum, kabul ediyorum")]
+        public bool AcceptTerms { get; set; }
     }
 }

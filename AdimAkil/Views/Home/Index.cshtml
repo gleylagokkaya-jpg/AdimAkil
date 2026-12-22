@@ -1,18 +1,15 @@
 @model HomeViewModel
 @{
     ViewData["Title"] = "Akılsız başın cezasını ayaklar çekmesin!";
-    var f = Model.Filter;
     string Iso(DateTime? d) => d?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "";
     var minDate = DateTime.Now.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
-    // Film şeridi: markalar 3 satıra dağıtılır, satırlar zıt yönlere kayar
-    var brandGroups = Model.AllCars.GroupBy(c => c.Brand?.Name ?? "").OrderBy(g => g.Key).ToList();
-    var rows = new List<List<IGrouping<string, Car>>> { new(), new(), new() };
+    var brandGroups = Model.AllCars.GroupBy(c => c.BrandName).OrderBy(g => g.Key).ToList();
+    var rows = new List<List<IGrouping<string, CarCardViewModel>>> { new(), new(), new() };
     for (var i = 0; i < brandGroups.Count; i++) rows[i % 3].Add(brandGroups[i]);
     var heroCar = Model.FeaturedCars.FirstOrDefault(c => c.FuelType == "Elektrik") ?? Model.FeaturedCars.FirstOrDefault();
 }
 
-<!-- ================= HERO ================= -->
 <section class="hero">
     <div class="hero-bg">
         <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
@@ -36,7 +33,7 @@
                     <div class="mountains"></div>
                     @if (heroCar != null)
                     {
-                        <div class="hero-car"><partial name="_CarVisual" model="heroCar" /></div>
+                        <div class="hero-car"><partial name="_CarVisual" model="heroCar.Visual" /></div>
                         <div class="hero-car-tag glass">
                             <small>Bu haftanın yıldızı</small>
                             <strong>@heroCar.FullName</strong>
@@ -48,14 +45,13 @@
             </div>
         </div>
 
-        <!-- ================= ARAMA FORMU ================= -->
         <form class="search-card fade-up d3" method="get" asp-controller="Cars" asp-action="Index" id="searchForm">
             <div class="row g-3 align-items-end">
                 <div class="col-md-6 col-lg-3">
                     <label class="form-label">📍 Nereden? (Alış yeri)</label>
                     <select name="PickupLocationId" id="sPickup" class="form-select" required>
                         <option value="">Havalimanı / şehir seçin</option>
-                        <partial name="_LocationOptions" model="Model.Locations" />
+                        <partial name="_LocationOptions" model="Model.LocationOptions" />
                     </select>
                 </div>
                 <div class="col-md-6 col-lg-3">
@@ -64,20 +60,20 @@
                     </label>
                     <select name="ReturnLocationId" id="sReturn" class="form-select">
                         <option value="">Aynı yere bırakacağım</option>
-                        <partial name="_LocationOptions" model="Model.Locations" />
+                        <partial name="_LocationOptions" model="Model.LocationOptions" />
                     </select>
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">📅 Alış tarihi</label>
-                    <input type="datetime-local" name="PickupDate" id="sPickDate" class="form-control" value="@Iso(f.PickupDate)" min="@minDate" required />
+                    <input type="datetime-local" name="PickupDate" id="sPickDate" class="form-control" value="@Iso(Model.PickupDate)" min="@minDate" required />
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">📅 Dönüş tarihi</label>
-                    <input type="datetime-local" name="ReturnDate" id="sRetDate" class="form-control" value="@Iso(f.ReturnDate)" min="@minDate" required />
+                    <input type="datetime-local" name="ReturnDate" id="sRetDate" class="form-control" value="@Iso(Model.ReturnDate)" min="@minDate" required />
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">🎂 Sürücü yaşı</label>
-                    <input type="number" name="DriverAge" class="form-control" value="@f.DriverAge" min="18" max="85" required />
+                    <input type="number" name="DriverAge" class="form-control" value="@Model.DriverAge" min="18" max="85" required />
                 </div>
                 <div class="col-6 col-lg-3">
                     <label class="form-label">🚘 Marka</label>
@@ -118,7 +114,6 @@
     </div>
 </section>
 
-<!-- ================= SAYAÇLAR ================= -->
 <section class="stats-band">
     <div class="container">
         <div class="row text-center g-3">
@@ -130,7 +125,6 @@
     </div>
 </section>
 
-<!-- ================= KATEGORİLER ================= -->
 <section class="section">
     <div class="container">
         <div class="section-head reveal">
@@ -155,7 +149,6 @@
     </div>
 </section>
 
-<!-- ================= FİLM ŞERİDİ ================= -->
 <section class="section film-section">
     <div class="container">
         <div class="section-head reveal d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -183,7 +176,7 @@
                         foreach (var car in g)
                         {
                             <a class="film-car" asp-controller="Cars" asp-action="Detail" asp-route-id="@car.Id" tabindex="@(copy == 1 ? "-1" : "0")">
-                                <div class="film-car-visual"><partial name="_CarVisual" model="car" /></div>
+                                <div class="film-car-visual"><partial name="_CarVisual" model="car.Visual" /></div>
                                 <div class="film-car-info">
                                     <strong>@car.Model</strong>
                                     <span><i class="color-dot" style="background:@car.ColorHex"></i>@car.Color</span>
@@ -198,7 +191,6 @@
     }
 </section>
 
-<!-- ================= ORTALAMA ÜCRET HESAPLAYICI (AJAX) ================= -->
 <section class="section bg-soft">
     <div class="container">
         <div class="row g-4 align-items-center">
@@ -237,11 +229,11 @@
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label">Alış</label>
-                            <input type="datetime-local" name="pickupDate" class="form-control" value="@Iso(f.PickupDate)" />
+                            <input type="datetime-local" name="pickupDate" class="form-control" value="@Iso(Model.PickupDate)" />
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label">Dönüş</label>
-                            <input type="datetime-local" name="returnDate" class="form-control" value="@Iso(f.ReturnDate)" />
+                            <input type="datetime-local" name="returnDate" class="form-control" value="@Iso(Model.ReturnDate)" />
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label">Sürücü yaşı</label>
@@ -257,7 +249,6 @@
     </div>
 </section>
 
-<!-- ================= ÖNE ÇIKANLAR ================= -->
 <section class="section">
     <div class="container">
         <div class="section-head reveal d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -276,7 +267,6 @@
     </div>
 </section>
 
-<!-- ================= KARAVAN ================= -->
 <section class="caravan-band">
     <div class="container">
         <div class="row align-items-center g-4">
@@ -298,9 +288,9 @@
                     {
                         <div class="col-sm-6 reveal">
                             <a class="caravan-mini" asp-controller="Cars" asp-action="Detail" asp-route-id="@cv.Id">
-                                <partial name="_CarVisual" model="cv" />
+                                <partial name="_CarVisual" model="cv.Visual" />
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <div><small>@cv.Brand?.Name</small><strong class="d-block">@cv.Model</strong></div>
+                                    <div><small>@cv.BrandName</small><strong class="d-block">@cv.Model</strong></div>
                                     <span class="price-tag">@cv.DailyPrice.ToString("N0") ₺</span>
                                 </div>
                             </a>
@@ -312,7 +302,6 @@
     </div>
 </section>
 
-<!-- ================= POPÜLER LOKASYONLAR ================= -->
 <section class="section">
     <div class="container">
         <div class="section-head reveal">
@@ -338,7 +327,6 @@
     </div>
 </section>
 
-<!-- ================= NEDEN BİZ ================= -->
 <section class="section bg-dark-aa">
     <div class="container">
         <div class="section-head reveal text-center mx-auto">
@@ -372,7 +360,6 @@
     </div>
 </section>
 
-<!-- ================= NASIL ÇALIŞIR ================= -->
 <section class="section">
     <div class="container">
         <div class="section-head reveal text-center mx-auto">
@@ -387,7 +374,6 @@
     </div>
 </section>
 
-<!-- ================= YORUMLAR ================= -->
 <section class="section bg-soft">
     <div class="container">
         <div class="section-head reveal">
@@ -402,7 +388,6 @@
     </div>
 </section>
 
-<!-- ================= BLOG ================= -->
 @if (Model.LatestPosts.Any())
 {
     <section class="section">
@@ -418,14 +403,7 @@
                 @foreach (var p in Model.LatestPosts)
                 {
                     <div class="col-md-4 reveal">
-                        <a class="blog-card" asp-controller="Blog" asp-action="Detail" asp-route-id="@p.Slug">
-                            <div class="blog-cover">@if (!string.IsNullOrEmpty(p.ImageUrl)) { <img src="@p.ImageUrl" alt="@p.Title" /> } else { <span>@p.CoverEmoji</span> }</div>
-                            <div class="p-4">
-                                <span class="tag">@p.Tag</span>
-                                <h5 class="mt-2">@p.Title</h5>
-                                <p class="text-muted small mb-0">@p.Summary</p>
-                            </div>
-                        </a>
+                        <partial name="_BlogCard" model="p" />
                     </div>
                 }
             </div>
@@ -433,7 +411,6 @@
     </section>
 }
 
-<!-- ================= SSS ================= -->
 <section class="section pt-0">
     <div class="container">
         <div class="row g-4">

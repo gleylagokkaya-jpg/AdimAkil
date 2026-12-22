@@ -1,6 +1,8 @@
 using AdimAkil.Models;
 using AdimAkil.Repositories;
 using AdimAkil.Services;
+using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Controllers
@@ -9,17 +11,24 @@ namespace AdimAkil.Controllers
     {
         private readonly ContactRepository _contactRepository;
         private readonly LocationRepository _locationRepository;
+        private readonly AdminNotifier _notifier;
+        private readonly IMapper _mapper;
 
-        public ContactController(ContactRepository contactRepository, LocationRepository locationRepository)
+        public ContactController(ContactRepository contactRepository, LocationRepository locationRepository,
+            AdminNotifier notifier, IMapper mapper)
         {
             _contactRepository = contactRepository;
             _locationRepository = locationRepository;
+            _notifier = notifier;
+            _mapper = mapper;
         }
 
         public IActionResult Index()
         {
-            ViewBag.Offices = _locationRepository.GetPopular();
-            var model = new ContactMessage();
+            var model = new ContactViewModel
+            {
+                Offices = _mapper.Map<List<LocationViewModel>>(_locationRepository.GetPopular())
+            };
             if (User.Identity?.IsAuthenticated == true)
             {
                 model.FullName = User.GetFullName();
@@ -28,21 +37,25 @@ namespace AdimAkil.Controllers
             return View(model);
         }
 
-        // AJAX: iletişim formu sayfa yenilenmeden gönderilir
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Send(ContactMessage model)
+        public async Task<IActionResult> Send(ContactViewModel model)
         {
             if (!ModelState.IsValid)
             {
                 var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
                 return Json(new { success = false, message = string.Join(" ", errors) });
             }
-            model.Id = 0;
-            model.IsRead = false;
-            model.CreatedAt = DateTime.Now;
-            _contactRepository.Add(model);
-            return Json(new { success = true, message = $"Teşekkürler {model.FullName}! Mesajınız bize ulaştı, en kısa sürede dönüş yapacağız." });
+
+            var message = _mapper.Map<ContactMessage>(model);
+            message.IsRead = false;
+            message.CreatedAt = DateTime.Now;
+            _contactRepository.Add(message);
+
+            await _notifier.NotifyAsync("message", "✉️", "Yeni iletişim mesajı",
+                $"{message.FullName}: {message.Subject}", Url.Action("Index", "Messages", new { area = "Admin" }));
+
+            return Json(new { success = true, message = $"Teşekkürler {message.FullName}! Mesajınız bize ulaştı, en kısa sürede dönüş yapacağız." });
         }
     }
 }

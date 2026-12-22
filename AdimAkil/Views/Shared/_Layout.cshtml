@@ -3,7 +3,7 @@
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string? a = null) =>
         string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
-    var isAdmin = User.IsInRole("Admin");
+    var isPanelUser = User.IsPanelUser();
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -34,7 +34,7 @@
         <nav class="navbar navbar-expand-lg">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    <partial name="_Logo" />
+                    @Branding.Logo
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menü">
                     <span class="navbar-toggler-icon"></span>
@@ -55,11 +55,14 @@
                         {
                             <div class="dropdown">
                                 <button class="btn btn-aa btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                    👤 @User.GetFullName().Split(' ')[0]
+                                    👤 @User.GetFirstName()
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    <li class="dropdown-header small">@User.GetFullName()</li>
                                     <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="MyReservations">🧾 Rezervasyonlarım</a></li>
-                                    @if (isAdmin)
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile">🙍 Profilim</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword">🔑 Şifre Değiştir</a></li>
+                                    @if (isPanelUser)
                                     {
                                         <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">🛠️ Yönetim Paneli</a></li>
                                     }
@@ -98,7 +101,7 @@
             </div>
             <div class="row g-4 py-5">
                 <div class="col-lg-4">
-                    <a class="navbar-brand footer-brand" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Logo" /></a>
+                    <a class="navbar-brand footer-brand" asp-area="" asp-controller="Home" asp-action="Index">@Branding.Logo</a>
                     <p class="mt-3 opacity-75">Türkiye'nin dört bir yanındaki havalimanı ve şehir ofislerinde; ekonomik araçtan karavana kadar geniş filo ile akıllı araç kiralama.</p>
                     <p class="slogan-small">“Akılsız başın cezasını ayaklar çekmesin!”</p>
                 </div>

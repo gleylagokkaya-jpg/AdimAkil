@@ -1,0 +1,30 @@
+@model BlogCommentCreateViewModel
+@if (Model.IsAuthenticated)
+{
+    <form id="commentForm" asp-controller="Blog" asp-action="Comment" method="post" class="comment-form">
+        <input type="hidden" asp-for="BlogPostId" />
+        <input type="hidden" asp-for="ParentId" />
+        <div class="d-flex gap-3">
+            <span class="avatar">@((Model.UserFullName ?? "?").Trim().FirstOrDefault())</span>
+            <div class="flex-grow-1">
+                <div class="reply-info d-none" id="replyInfo">
+                    ↩ <span></span> kişisine yanıt veriyorsun · <a href="#" id="cancelReply">vazgeç</a>
+                </div>
+                <textarea asp-for="Content" class="form-control" rows="3" maxlength="1000" placeholder="Düşüncelerini paylaş… (en az 3 karakter)"></textarea>
+                <span asp-validation-for="Content" class="text-danger small"></span>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <small class="text-muted"><span id="commentChars">0</span>/1000 · @Model.UserFullName olarak yorum yapıyorsun</small>
+                    <button type="submit" class="btn btn-aa btn-sm">Gönder 💬</button>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+else
+{
+    <div class="comment-login">
+        💬 Yorum yapmak ve beğenmek için
+        <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path + "#yorumlar")">giriş yap</a> ya da
+        <a asp-controller="Account" asp-action="Register">üye ol</a>.
+    </div>
+}

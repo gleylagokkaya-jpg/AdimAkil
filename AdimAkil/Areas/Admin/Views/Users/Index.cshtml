@@ -1,17 +1,25 @@
-@model List<AppUser>
+@model AdminUserListViewModel
 @{
     ViewData["Title"] = "Kullanıcılar";
     var me = User.GetUserId();
 }
 <div class="admin-card">
-    <div class="admin-card-head">
-        <span class="text-muted small">@Model.Count kullanıcı · Şifreler PBKDF2 ile hash'lenerek saklanır.</span>
+    <div class="admin-card-head flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2 flex-wrap">
+            <input type="search" name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Ad, e-posta, telefon…" style="width:240px" />
+            <select name="role" class="form-select form-select-sm" style="width:160px" onchange="this.form.submit()">
+                <option value="">Tüm roller</option>
+                @foreach (var r in Model.Roles) { <option value="@r.Name" selected="@(Model.Role == r.Name)">@r.Name</option> }
+            </select>
+            <button class="btn btn-sm btn-light">Ara</button>
+        </form>
+        <span class="text-muted small">@Model.Users.Count kullanıcı · ASP.NET Core Identity · <a asp-controller="Roles" asp-action="Index">Rolleri yönet ➜</a></span>
     </div>
     <div class="table-responsive">
         <table class="table admin-table align-middle">
-            <thead><tr><th>#</th><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Kayıt</th><th>Rezervasyon</th><th>Rol</th><th class="text-center">Aktif</th></tr></thead>
+            <thead><tr><th>#</th><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Kayıt</th><th>Rez.</th><th>Roller</th><th class="text-center">Aktif</th><th class="text-end">İşlemler</th></tr></thead>
             <tbody>
-                @foreach (var u in Model)
+                @foreach (var u in Model.Users)
                 {
                     <tr>
                         <td>@u.Id</td>
@@ -19,34 +27,23 @@
                         <td>@u.Email</td>
                         <td class="small">@u.Phone</td>
                         <td class="small">@u.CreatedAt.ToString("dd.MM.yyyy")</td>
-                        <td>@u.Reservations.Count</td>
+                        <td>@u.ReservationCount</td>
                         <td>
-                            <button type="button" class="btn btn-sm @(u.Role == "Admin" ? "btn-dark" : "btn-outline-secondary")" data-toggle-role="@Url.Action("ToggleRole", new { id = u.Id })" disabled="@(u.Id == me)">
-                                @(u.Role == "Admin" ? "🛠️ Yönetici" : "👤 Üye")
-                            </button>
+                            @foreach (var r in u.Roles)
+                            {
+                                <span class="badge @(r == AppRoles.Admin ? "text-bg-dark" : r == AppRoles.Staff ? "text-bg-primary" : "text-bg-light border")">@r</span>
+                            }
+                            @if (!u.Roles.Any()) { <span class="text-muted small">—</span> }
                         </td>
                         <td class="text-center">
                             <div class="form-check form-switch d-inline-block">
                                 <input class="form-check-input" type="checkbox" checked="@u.IsActive" disabled="@(u.Id == me)" data-ajax-toggle="@Url.Action("ToggleActive", new { id = u.Id })" />
                             </div>
                         </td>
+                        <td class="text-end"><a asp-action="Roles" asp-route-id="@u.Id" class="btn btn-sm btn-outline-dark">🔐 Yetkiler</a></td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
-@section Scripts {
-    <script>
-        document.querySelectorAll('[data-toggle-role]').forEach(btn => btn.addEventListener('click', async () => {
-            if (!confirm('Kullanıcının yetkisi değiştirilsin mi?')) return;
-            const res = await AA.post(btn.dataset.toggleRole, {});
-            if (res.success) {
-                const admin = res.role === 'Admin';
-                btn.className = 'btn btn-sm ' + (admin ? 'btn-dark' : 'btn-outline-secondary');
-                btn.textContent = admin ? '🛠️ Yönetici' : '👤 Üye';
-            }
-            AA.toast(res.message, res.success ? 'success' : 'danger');
-        }));
-    </script>
-}

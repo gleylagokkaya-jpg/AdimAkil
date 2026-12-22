@@ -1,23 +1,30 @@
+using AdimAkil.Models;
 using AdimAkil.Repositories;
+using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRoles.Admin)]
     public class MessagesController : Controller
     {
         private readonly ContactRepository _contactRepository;
+        private readonly IMapper _mapper;
 
-        public MessagesController(ContactRepository contactRepository)
+        public MessagesController(ContactRepository contactRepository, IMapper mapper)
         {
             _contactRepository = contactRepository;
+            _mapper = mapper;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(AdminMessageListViewModel model)
         {
-            return View(_contactRepository.GetAllOrdered());
+            model.Messages = _mapper.Map<List<ContactViewModel>>(_contactRepository.Search(model.Q, model.OnlyUnread));
+            model.UnreadCount = _contactRepository.UnreadCount();
+            return View(model);
         }
 
         [HttpPost]

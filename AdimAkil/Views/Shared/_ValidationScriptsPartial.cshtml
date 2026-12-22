@@ -8,7 +8,6 @@
     $.validator.setDefaults(settings);
     $.validator.unobtrusive.options = settings;
 
-    // Türkçe ondalık ayırıcı (virgül) desteği
     function trNumber(value) {
         return parseFloat(String(value).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
     }

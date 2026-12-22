@@ -1,3 +1,4 @@
+@model PrivacyViewModel
 @{
     ViewData["Title"] = "Kiralama Koşulları & KVKK";
 }
@@ -15,14 +16,16 @@
             <li>Teslimde geçerli sürücü belgesi, kimlik ve kiracı adına kredi kartı ibraz edilmelidir.</li>
             <li>Depozito tutarı kredi kartında bloke edilir, araç hasarsız iade edildiğinde kaldırılır.</li>
             <li>Araçlar dolu depo (elektrikli araçlarda en az %80 şarj) teslim edilir ve aynı seviyede iade edilmelidir.</li>
-            <li>25 yaş altı sürücüler için günlük @PriceCalculator.YoungDriverDailyFee.ToString("N0") ₺ genç sürücü ücreti uygulanır.</li>
-            <li>Farklı ofise bırakmada aynı ilde @PriceCalculator.OneWaySameCityFee.ToString("N0") ₺, farklı ilde @PriceCalculator.OneWayOtherCityFee.ToString("N0") ₺ tek yön ücreti uygulanır.</li>
+            <li>25 yaş altı sürücüler için günlük @Model.YoungDriverDailyFee.ToString("N0") ₺ genç sürücü ücreti uygulanır.</li>
+            <li>Farklı ofise bırakmada aynı ilde @Model.OneWaySameCityFee.ToString("N0") ₺, farklı ilde @Model.OneWayOtherCityFee.ToString("N0") ₺ tek yön ücreti uygulanır.</li>
             <li>3+ gün %5, 7+ gün %10, 14+ gün %15, 30+ gün %20 uzun kiralama indirimi uygulanır.</li>
+            <li>Ek hizmetler: tam kasko @Model.FullInsuranceDaily.ToString("N0") ₺/gün, ek sürücü @Model.AdditionalDriverDaily.ToString("N0") ₺/gün, çocuk koltuğu @Model.ChildSeatDaily.ToString("N0") ₺/gün.</li>
+            <li>Online rezervasyon en fazla @Model.MaxDays gün için yapılabilir.</li>
             <li>Alış saatine 24 saatten fazla kalan rezervasyonlar online olarak ücretsiz iptal edilebilir.</li>
             <li>Araç içinde sigara içilmesi ve aracın ticari amaçla kullanılması yasaktır.</li>
         </ol>
         <h3 id="kvkk" class="mt-5">KVKK Aydınlatma Metni</h3>
-        <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında; ad soyad, e-posta, telefon ve sürücü yaşı bilgileriniz yalnızca rezervasyonunuzun oluşturulması, yönetilmesi ve sizinle iletişim kurulması amacıyla işlenir. Şifreleriniz geri döndürülemez biçimde (PBKDF2 / SHA-256) şifrelenerek saklanır. Verileriniz üçüncü kişilerle pazarlama amacıyla paylaşılmaz.</p>
+        <p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında; ad soyad, e-posta, telefon ve sürücü yaşı bilgileriniz yalnızca rezervasyonunuzun oluşturulması, yönetilmesi ve sizinle iletişim kurulması amacıyla işlenir. Şifreleriniz ASP.NET Core Identity ile geri döndürülemez biçimde (PBKDF2 / HMAC-SHA512) hash'lenerek saklanır. Verileriniz üçüncü kişilerle pazarlama amacıyla paylaşılmaz.</p>
         <p class="text-muted small">Bu metin eğitim amaçlı bir proje kapsamında hazırlanmıştır.</p>
     </div>
 </section>

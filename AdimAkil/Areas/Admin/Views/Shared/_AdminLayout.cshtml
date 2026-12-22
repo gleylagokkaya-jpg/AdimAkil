@@ -2,8 +2,11 @@
 @inject AdimAkil.Repositories.ReservationRepository ReservationRepo
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
-    var unread = ContactRepo.UnreadCount();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) && (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var unread = isAdmin ? ContactRepo.UnreadCount() : 0;
     var pending = ReservationRepo.Count(r => r.Status == ReservationStatus.Pending);
 }
 <!DOCTYPE html>
@@ -22,24 +25,38 @@
 <body class="admin-body">
     <aside class="admin-sidebar" id="adminSidebar">
         <a class="admin-brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-            <partial name="~/Views/Shared/_Logo.cshtml" />
+            @Branding.Logo
         </a>
-        <div class="admin-role">🛠️ Yönetim Paneli</div>
+        <div class="admin-role">🛠️ @(isAdmin ? "Yönetim Paneli" : "Personel Paneli")</div>
         <nav class="admin-nav">
             <span class="nav-title">Genel</span>
             <a class="@Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">📊 Gösterge Paneli</a>
-            <span class="nav-title">Filo</span>
-            <a class="@Active("Cars")" asp-area="Admin" asp-controller="Cars" asp-action="Index">🚗 Araçlar</a>
-            <a class="@Active("Brands")" asp-area="Admin" asp-controller="Brands" asp-action="Index">🏷️ Markalar</a>
-            <a class="@Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index">🗂️ Kategoriler</a>
+            <a class="@Active("Cars", "Track")" asp-area="Admin" asp-controller="Cars" asp-action="Track">📍 Araç Nerede? <span class="badge text-bg-light ms-auto">Plaka</span></a>
+            <a class="@Active("Reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index">📈 Raporlar</a>
+
             <span class="nav-title">Operasyon</span>
-            <a class="@Active("Reservations")" asp-area="Admin" asp-controller="Reservations" asp-action="Index">🧾 Rezervasyonlar @if (pending > 0) { <span class="badge text-bg-warning ms-auto">@pending</span> }</a>
-            <a class="@Active("Locations")" asp-area="Admin" asp-controller="Locations" asp-action="Index">📍 Lokasyonlar</a>
-            <span class="nav-title">İçerik & Üyeler</span>
-            <a class="@Active("Blog")" asp-area="Admin" asp-controller="Blog" asp-action="Index">📝 Blog</a>
-            <a class="@Active("Messages")" asp-area="Admin" asp-controller="Messages" asp-action="Index">✉️ Mesajlar <span class="badge text-bg-danger ms-auto @(unread == 0 ? "d-none" : "")" id="unreadBadge">@unread</span></a>
-            <a class="@Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">👥 Kullanıcılar</a>
+            <a class="@Active("Reservations")" asp-area="Admin" asp-controller="Reservations" asp-action="Index">🧾 Rezervasyonlar <span class="badge text-bg-warning ms-auto @(pending == 0 ? "d-none" : "")" id="pendingBadge">@pending</span></a>
+            <a class="@(controller == "Cars" && action != "Track" ? "active" : "")" asp-area="Admin" asp-controller="Cars" asp-action="Index">🚗 Filo / Araçlar</a>
+            @if (isAdmin)
+            {
+                <a class="@Active("Locations")" asp-area="Admin" asp-controller="Locations" asp-action="Index">🏢 Lokasyonlar</a>
+                <a class="@Active("Brands")" asp-area="Admin" asp-controller="Brands" asp-action="Index">🏷️ Markalar</a>
+                <a class="@Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index">🗂️ Kategoriler</a>
+
+                <span class="nav-title">İçerik</span>
+                <a class="@Active("Blog")" asp-area="Admin" asp-controller="Blog" asp-action="Index">📝 Blog Yazıları</a>
+                <a class="@Active("Comments")" asp-area="Admin" asp-controller="Comments" asp-action="Index">💬 Yorumlar</a>
+                <a class="@Active("Messages")" asp-area="Admin" asp-controller="Messages" asp-action="Index">✉️ Mesajlar <span class="badge text-bg-danger ms-auto @(unread == 0 ? "d-none" : "")" id="unreadBadge">@unread</span></a>
+
+                <span class="nav-title">Üyelik & Yetki</span>
+                <a class="@Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">👥 Kullanıcılar</a>
+                <a class="@Active("Roles")" asp-area="Admin" asp-controller="Roles" asp-action="Index">🔐 Roller</a>
+            }
         </nav>
+        <div class="admin-online mt-3" id="onlinePanel">
+            <span class="nav-title d-block">🟢 Panelde çevrimiçi</span>
+            <div id="onlineUsers" class="small">—</div>
+        </div>
         <div class="admin-sidebar-foot">
             <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank">🌐 Siteyi görüntüle</a>
         </div>
@@ -49,9 +66,32 @@
         <header class="admin-topbar">
             <button class="btn btn-sm btn-light d-lg-none" type="button" onclick="document.getElementById('adminSidebar').classList.toggle('open')">☰</button>
             <h1 class="admin-title">@ViewData["Title"]</h1>
+            <form class="quick-plate d-none d-md-flex" asp-area="Admin" asp-controller="Cars" asp-action="Track" method="get" role="search">
+                <input type="search" name="plate" class="form-control form-control-sm" placeholder="🔎 Plaka sorgula (34 ABC 123)" autocomplete="off" />
+            </form>
             <div class="d-flex align-items-center gap-3 ms-auto">
-                <span class="small text-muted d-none d-md-inline">@DateTime.Now.ToString("dd MMMM yyyy, dddd")</span>
-                <span class="admin-user">👤 @User.GetFullName()</span>
+                <span class="live-dot" id="liveStatus" title="Canlı bağlantı (SignalR)">● Canlı</span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light position-relative" data-bs-toggle="dropdown" aria-expanded="false" id="notifBtn" title="Bildirimler">
+                        🔔 <span class="badge rounded-pill text-bg-danger notif-count d-none" id="notifCount">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end shadow border-0 notif-menu p-0">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <strong class="small">Canlı bildirimler</strong>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="notifClear">Temizle</button>
+                        </div>
+                        <div id="notifList" class="notif-list"><div class="text-muted small p-3">Henüz bildirim yok. Sitede yeni rezervasyon, mesaj veya yorum geldiğinde burada anında görünür.</div></div>
+                        @if (isAdmin)
+                        {
+                            <form class="p-2 border-top d-flex gap-2" id="broadcastForm">
+                                <input type="text" class="form-control form-control-sm" maxlength="200" placeholder="Diğer yöneticilere duyuru…" />
+                                <button class="btn btn-sm btn-aa" type="submit">📣</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                <span class="small text-muted d-none d-xl-inline">@DateTime.Now.ToString("dd MMMM yyyy, dddd")</span>
+                <span class="admin-user">👤 @User.GetFullName() <small class="text-muted">(@(isAdmin ? "Admin" : "Personel"))</small></span>
                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                     <button class="btn btn-sm btn-outline-danger" type="submit">Çıkış</button>
                 </form>
@@ -67,11 +107,18 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/microsoft-signalr/dist/browser/signalr.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
     @if (TempData["Success"] != null)
     {
         <script>document.addEventListener('DOMContentLoaded', () => AA.toast(@Json.Serialize(TempData["Success"]), 'success'));</script>
     }
+    @if (TempData["Error"] != null)
+    {
+        <script>document.addEventListener('DOMContentLoaded', () => AA.toast(@Json.Serialize(TempData["Error"]), 'danger'));</script>
+    }
+    <script>AdminLive.start('@AdimAkil.Hubs.AdminHub.Url');</script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

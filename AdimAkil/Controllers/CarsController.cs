@@ -1,7 +1,8 @@
-using AdimAkil.Models;
 using AdimAkil.Repositories;
+using AdimAkil.Repositories.Criteria;
 using AdimAkil.Services;
 using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Controllers
@@ -12,30 +13,45 @@ namespace AdimAkil.Controllers
         private readonly BrandRepository _brandRepository;
         private readonly CategoryRepository _categoryRepository;
         private readonly LocationRepository _locationRepository;
+        private readonly IMapper _mapper;
 
         public CarsController(CarRepository carRepository, BrandRepository brandRepository,
-            CategoryRepository categoryRepository, LocationRepository locationRepository)
+            CategoryRepository categoryRepository, LocationRepository locationRepository, IMapper mapper)
         {
             _carRepository = carRepository;
             _brandRepository = brandRepository;
             _categoryRepository = categoryRepository;
             _locationRepository = locationRepository;
+            _mapper = mapper;
         }
 
-        private CarListViewModel BuildList(CarFilterViewModel filter, string? categorySlug = null)
+        private CarGridViewModel BuildGrid(CarListViewModel filter)
         {
-            return new CarListViewModel
-            {
-                Filter = filter,
-                Cars = _carRepository.Search(filter, categorySlug),
-                Brands = _brandRepository.GetActive(),
-                Categories = _categoryRepository.GetActive(),
-                Locations = _locationRepository.GetActive()
-            };
+            var criteria = _mapper.Map<CarSearchCriteria>(filter);
+            var cars = _mapper.Map<List<CarCardViewModel>>(_carRepository.Search(criteria));
+            var query = BuildQuery(filter);
+            cars.ForEach(c => c.DetailQuery = query);
+            return new CarGridViewModel { Cars = cars };
         }
 
-        // Seçilen alış/dönüş bilgilerini araç detay linklerine taşımak için
-        private static string BuildQuery(CarFilterViewModel f)
+        private CarListViewModel BuildList(CarListViewModel model)
+        {
+            model.Grid = BuildGrid(model);
+            model.Brands = _mapper.Map<List<BrandViewModel>>(_brandRepository.GetActive());
+            model.Categories = _mapper.Map<List<CategoryViewModel>>(_categoryRepository.GetActive());
+            model.Cities = _carRepository.GetCities();
+
+            if (model.PickupLocationId > 0)
+                model.PickupLocationName = _locationRepository.GetById(model.PickupLocationId.Value)?.Name;
+            if (model.ReturnLocationId > 0)
+                model.ReturnLocationName = _locationRepository.GetById(model.ReturnLocationId.Value)?.Name;
+            model.ReturnLocationName ??= model.PickupLocationName;
+            if (model.HasDates)
+                model.Days = PriceCalculator.GetDays(model.PickupDate!.Value, model.ReturnDate!.Value);
+            return model;
+        }
+
+        private static string BuildQuery(CarListViewModel f)
         {
             var parts = new List<string>();
             var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -50,48 +66,41 @@ namespace AdimAkil.Controllers
             return parts.Count == 0 ? string.Empty : "?" + string.Join("&", parts);
         }
 
-        // Tüm araçlar + ana sayfa araması sonuçları
-        public IActionResult Index(CarFilterViewModel filter)
+        public IActionResult Index(CarListViewModel model)
         {
-            var model = BuildList(filter);
-            model.Title = filter.HasDates ? "Seçtiğiniz tarihlerde müsait araçlar" : "Tüm Araçlar";
-            ViewData["Query"] = BuildQuery(filter);
-            return View(model);
+            model.CaravanMode = false;
+            model.Title = model.HasDates ? "Seçtiğiniz tarihlerde müsait araçlar" : "Tüm Araçlar";
+            return View(BuildList(model));
         }
 
-        // Karavanlar için özel kategori sayfası
-        public IActionResult Caravans(CarFilterViewModel filter)
+        public IActionResult Caravans(CarListViewModel model)
         {
-            var model = BuildList(filter, "karavan");
-            model.Title = "Karavanlar";
             model.CaravanMode = true;
-            ViewData["Query"] = BuildQuery(filter);
-            return View("Index", model);
+            model.Title = "Karavanlar";
+            return View("Index", BuildList(model));
         }
 
-        // AJAX: filtre değiştikçe araç listesini yeniler (sayfa yenilenmeden)
         [HttpGet]
-        public IActionResult Filter(CarFilterViewModel filter, bool caravan = false)
+        public IActionResult Filter(CarListViewModel model, bool caravan = false)
         {
-            var cars = _carRepository.Search(filter, caravan ? "karavan" : null);
-            ViewData["Query"] = BuildQuery(filter);
-            return PartialView("_CarGrid", cars);
+            model.CaravanMode = caravan;
+            return PartialView("_CarGrid", BuildGrid(model));
         }
 
-        public IActionResult Detail(int id, CarFilterViewModel filter)
+        public IActionResult Detail(int id, CarListViewModel filter)
         {
             var car = _carRepository.GetDetail(id);
             if (car == null || !car.IsActive) return NotFound();
 
-            var vm = new CarDetailViewModel
+            var vm = _mapper.Map<CarDetailViewModel>(car);
+            vm.SimilarCars = _mapper.Map<List<CarCardViewModel>>(_carRepository.GetSimilar(car));
+            vm.Reservation = new ReservationCreateViewModel
             {
-                Car = car,
-                Locations = _locationRepository.GetActive(),
-                SimilarCars = _carRepository.GetSimilar(car)
+                CarId = car.Id,
+                LocationOptions = LocationOptions(),
+                PickupLocationId = filter.PickupLocationId ?? car.CurrentLocationId ?? 0
             };
-            vm.Reservation.CarId = car.Id;
-            if (filter.PickupLocationId.HasValue) vm.Reservation.PickupLocationId = filter.PickupLocationId.Value;
-            vm.Reservation.ReturnLocationId = filter.ReturnLocationId ?? filter.PickupLocationId ?? 0;
+            vm.Reservation.ReturnLocationId = filter.ReturnLocationId ?? vm.Reservation.PickupLocationId;
             if (filter.HasDates)
             {
                 vm.Reservation.PickupDate = filter.PickupDate!.Value;
@@ -108,7 +117,11 @@ namespace AdimAkil.Controllers
             return View(vm);
         }
 
-        // AJAX: Rezervasyon formunda anlık fiyat hesaplama
+        private LocationOptionsViewModel LocationOptions() => new()
+        {
+            Locations = _mapper.Map<List<LocationViewModel>>(_locationRepository.GetActive())
+        };
+
         [HttpGet]
         public IActionResult Quote(int carId, int pickupLocationId, int returnLocationId,
             DateTime pickupDate, DateTime returnDate, int driverAge,
@@ -143,7 +156,6 @@ namespace AdimAkil.Controllers
             });
         }
 
-        // AJAX: Ana sayfadaki "Ortalama ücret hesapla" aracı
         [HttpGet]
         public IActionResult Estimate(int? categoryId, int? brandId, DateTime? pickupDate, DateTime? returnDate, int? driverAge)
         {

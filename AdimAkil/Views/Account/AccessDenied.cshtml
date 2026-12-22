@@ -1,3 +1,4 @@
+@model AccessDeniedViewModel
 @{
     ViewData["Title"] = "Yetkisiz Erişim";
 }
@@ -5,8 +6,29 @@
     <div class="container text-center" style="max-width:640px">
         <div class="empty-icon">⛔</div>
         <h1>Bu alana girişin yok</h1>
-        <p class="text-muted">Bu sayfa yalnızca yöneticiler içindir. Akılsız başın cezasını ayaklar çekmesin, doğru hesapla giriş yaptığından emin ol.</p>
+        <p class="text-muted">Bu sayfa için yetkin bulunmuyor. Akılsız başın cezasını ayaklar çekmesin, doğru hesapla giriş yaptığından emin ol.</p>
+        @if (!string.IsNullOrEmpty(Model.UserFullName))
+        {
+            <p class="small">
+                Giriş yapan: <strong>@Model.UserFullName</strong> ·
+                Rollerin:
+                @foreach (var r in Model.Roles)
+                {
+                    <span class="badge text-bg-secondary me-1">@r</span>
+                }
+                @if (!Model.Roles.Any())
+                {
+                    <span class="text-muted">rol yok</span>
+                }
+            </p>
+        }
+        @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+        {
+            <p class="small text-muted">İstenen adres: <code>@Model.ReturnUrl</code></p>
+        }
         <a asp-controller="Home" asp-action="Index" class="btn btn-aa">Ana sayfaya dön</a>
-        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-dark">Farklı hesapla giriş yap</a>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+            <button type="submit" class="btn btn-outline-dark">Farklı hesapla giriş yap</button>
+        </form>
     </div>
 </section>

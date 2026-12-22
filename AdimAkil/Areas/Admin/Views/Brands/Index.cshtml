@@ -1,27 +1,31 @@
-@model List<Brand>
+@model AdminBrandListViewModel
 @{
     ViewData["Title"] = "Markalar";
 }
 <div class="admin-card">
     <div class="admin-card-head">
-        <span class="text-muted small">@Model.Count marka</span>
+        <form method="get" class="d-flex gap-2 align-items-center">
+            <input type="search" name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Marka veya menşei ara…" style="width:220px" />
+            <button class="btn btn-sm btn-light">Ara</button>
+            <span class="text-muted small ms-2">@Model.Brands.Count marka</span>
+        </form>
         <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Marka</a>
     </div>
     <div class="table-responsive">
         <table class="table admin-table align-middle">
             <thead><tr><th>#</th><th>Marka</th><th>Menşei</th><th>Araç Sayısı</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
             <tbody>
-                @foreach (var b in Model)
+                @foreach (var b in Model.Brands)
                 {
                     <tr>
                         <td>@b.Id</td>
                         <td><strong>@b.Name</strong></td>
                         <td>@b.Country</td>
                         <td>
-                            <span class="badge text-bg-light border">@b.Cars.Count araç</span>
-                            @foreach (var c in b.Cars.Take(6))
+                            <a asp-controller="Cars" asp-action="Index" asp-route-BrandId="@b.Id" class="badge text-bg-light border text-decoration-none">@b.CarCount araç</a>
+                            @foreach (var hex in b.CarColors.Take(6))
                             {
-                                <span class="color-dot" title="@c.Model" style="background:@c.ColorHex"></span>
+                                <span class="color-dot" style="background:@hex"></span>
                             }
                         </td>
                         <td>@if (b.IsActive) { <span class="badge bg-success">Aktif</span> } else { <span class="badge bg-danger">Pasif</span> }</td>

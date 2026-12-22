@@ -1,7 +1,8 @@
 using System.Diagnostics;
-using AdimAkil.Models;
 using AdimAkil.Repositories;
+using AdimAkil.Services;
 using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Controllers
@@ -14,10 +15,11 @@ namespace AdimAkil.Controllers
         private readonly LocationRepository _locationRepository;
         private readonly ReservationRepository _reservationRepository;
         private readonly BlogRepository _blogRepository;
+        private readonly IMapper _mapper;
 
         public HomeController(CarRepository carRepository, BrandRepository brandRepository,
             CategoryRepository categoryRepository, LocationRepository locationRepository,
-            ReservationRepository reservationRepository, BlogRepository blogRepository)
+            ReservationRepository reservationRepository, BlogRepository blogRepository, IMapper mapper)
         {
             _carRepository = carRepository;
             _brandRepository = brandRepository;
@@ -25,54 +27,68 @@ namespace AdimAkil.Controllers
             _locationRepository = locationRepository;
             _reservationRepository = reservationRepository;
             _blogRepository = blogRepository;
+            _mapper = mapper;
         }
 
         public IActionResult Index()
         {
-            var allCars = _carRepository.GetActive();
+            var allCars = _mapper.Map<List<CarCardViewModel>>(_carRepository.GetActive());
+            var locations = _mapper.Map<List<LocationViewModel>>(_locationRepository.GetActive());
+
             var model = new HomeViewModel
             {
-                Filter = new CarFilterViewModel
-                {
-                    PickupDate = DateTime.Today.AddDays(1).AddHours(10),
-                    ReturnDate = DateTime.Today.AddDays(4).AddHours(10),
-                    DriverAge = 30
-                },
-                Locations = _locationRepository.GetActive(),
-                PopularLocations = _locationRepository.GetPopular(),
-                Brands = _brandRepository.GetActive(),
-                Categories = _categoryRepository.GetActive(),
-                FeaturedCars = _carRepository.GetFeatured(8),
+                LocationOptions = new LocationOptionsViewModel { Locations = locations },
+                PopularLocations = locations.Where(l => l.IsPopular)
+                    .OrderByDescending(l => l.IsAirport).ThenBy(l => l.City).ToList(),
+                Brands = _mapper.Map<List<BrandViewModel>>(_brandRepository.GetActive()),
+                Categories = _mapper.Map<List<CategoryViewModel>>(_categoryRepository.GetActive()),
+                FeaturedCars = _mapper.Map<List<CarCardViewModel>>(_carRepository.GetFeatured(8)),
                 AllCars = allCars,
-                Caravans = allCars.Where(c => c.Category?.Slug == "karavan").ToList(),
-                LatestPosts = _blogRepository.GetPublished(3),
+                Caravans = allCars.Where(c => c.CategorySlug == "karavan").ToList(),
+                LatestPosts = _mapper.Map<List<BlogCardViewModel>>(_blogRepository.GetPublished(3)),
                 CarCount = allCars.Count,
                 BrandCount = allCars.Select(c => c.BrandId).Distinct().Count(),
-                LocationCount = _locationRepository.Count(l => l.IsActive),
+                LocationCount = locations.Count,
                 ReservationCount = _reservationRepository.Count()
             };
             return View(model);
         }
 
-        // Neden AdımAkıl?
         public IActionResult About()
         {
-            ViewBag.CarCount = _carRepository.Count(c => c.IsActive);
-            ViewBag.LocationCount = _locationRepository.Count(l => l.IsActive);
-            ViewBag.ReservationCount = _reservationRepository.Count();
-            return View();
+            var model = new AboutViewModel
+            {
+                CarCount = _carRepository.Count(c => c.IsActive),
+                LocationCount = _locationRepository.Count(l => l.IsActive),
+                CityCount = _locationRepository.GetActive().Select(l => l.City).Distinct().Count(),
+                ReservationCount = _reservationRepository.Count()
+            };
+            return View(model);
         }
 
-        // Kiralama koşulları ve KVKK
         public IActionResult Privacy()
         {
-            return View();
+            var model = new PrivacyViewModel
+            {
+                YoungDriverDailyFee = PriceCalculator.YoungDriverDailyFee,
+                OneWaySameCityFee = PriceCalculator.OneWaySameCityFee,
+                OneWayOtherCityFee = PriceCalculator.OneWayOtherCityFee,
+                FullInsuranceDaily = PriceCalculator.FullInsuranceDaily,
+                AdditionalDriverDaily = PriceCalculator.AdditionalDriverDaily,
+                ChildSeatDaily = PriceCalculator.ChildSeatDaily,
+                MaxDays = PriceCalculator.MaxDays
+            };
+            return View(model);
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
+        public IActionResult Error(int? code)
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return View(new ErrorViewModel
+            {
+                RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+                StatusCode = code
+            });
         }
     }
 }

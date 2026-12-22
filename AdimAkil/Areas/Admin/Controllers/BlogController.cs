@@ -1,40 +1,57 @@
 using AdimAkil.Models;
 using AdimAkil.Repositories;
 using AdimAkil.Services;
+using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = AppRoles.Admin)]
     public class BlogController : Controller
     {
         private readonly BlogRepository _blogRepository;
+        private readonly IMapper _mapper;
 
-        public BlogController(BlogRepository blogRepository)
+        public BlogController(BlogRepository blogRepository, IMapper mapper)
         {
             _blogRepository = blogRepository;
+            _mapper = mapper;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(string? q)
         {
-            return View(_blogRepository.GetAllOrdered());
+            var posts = _mapper.Map<List<BlogCardViewModel>>(_blogRepository.GetAllOrdered());
+            var model = new AdminBlogListViewModel
+            {
+                Q = q,
+                TotalViews = posts.Sum(p => p.ViewCount),
+                TotalLikes = posts.Sum(p => p.LikeCount),
+                TotalComments = posts.Sum(p => p.CommentCount),
+                Posts = string.IsNullOrWhiteSpace(q)
+                    ? posts
+                    : posts.Where(p => p.Title.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                    || (p.Tag ?? "").Contains(q, StringComparison.OrdinalIgnoreCase)).ToList()
+            };
+            return View(model);
         }
 
         public IActionResult Add()
         {
-            return View("Form", new BlogPost { Author = User.GetFullName() });
+            return View("Form", new BlogPostViewModel { Author = User.GetFullName() });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Add(BlogPost model)
+        public IActionResult Add(BlogPostViewModel model)
         {
             if (!ModelState.IsValid) return View("Form", model);
-            model.Slug = UniqueSlug(model.Title, 0);
-            model.CreatedAt = DateTime.Now;
-            _blogRepository.Add(model);
+            var post = _mapper.Map<BlogPost>(model);
+            post.Slug = UniqueSlug(model.Title, 0);
+            post.CreatedAt = DateTime.Now;
+            _blogRepository.Add(post);
             TempData["Success"] = "Blog yazısı yayınlandı.";
             return RedirectToAction(nameof(Index));
         }
@@ -43,16 +60,19 @@ namespace AdimAkil.Areas.Admin.Controllers
         {
             var post = _blogRepository.GetById(id);
             if (post == null) return NotFound();
-            return View("Form", post);
+            return View("Form", _mapper.Map<BlogPostViewModel>(post));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(BlogPost model)
+        public IActionResult Edit(BlogPostViewModel model)
         {
             if (!ModelState.IsValid) return View("Form", model);
-            model.Slug = UniqueSlug(model.Title, model.Id);
-            _blogRepository.Update(model);
+            var post = _blogRepository.GetById(model.Id);
+            if (post == null) return NotFound();
+            _mapper.Map(model, post);
+            post.Slug = UniqueSlug(model.Title, model.Id);
+            _blogRepository.Update(post);
             TempData["Success"] = "Blog yazısı güncellendi.";
             return RedirectToAction(nameof(Index));
         }

@@ -1,3 +1,4 @@
+@model AboutViewModel
 @{
     ViewData["Title"] = "Neden AdımAkıl?";
 }
@@ -26,8 +27,8 @@
             </div>
             <div class="col-lg-6 reveal">
                 <div class="about-stats">
-                    <div><span class="num" data-count="@ViewBag.CarCount">0</span><small>araç & karavan</small></div>
-                    <div><span class="num" data-count="@ViewBag.LocationCount">0</span><small>teslim noktası</small></div>
+                    <div><span class="num" data-count="@Model.CarCount">0</span><small>araç & karavan</small></div>
+                    <div><span class="num" data-count="@Model.LocationCount">0</span><small>teslim noktası</small></div>
                     <div><span class="num" data-count="40">0</span><small>noktalı teslim kontrolü</small></div>
                     <div><span class="num" data-count="24">0</span><small>saat yol yardım</small></div>
                 </div>
@@ -88,7 +89,11 @@
                     <tr><td>Havalimanı teslimatı</td><td>9 havalimanı, IATA kodlarıyla listeleme</td></tr>
                     <tr><td>Rezervasyon takibi</td><td>Kod + e-posta ile sorgulama ve online iptal</td></tr>
                     <tr><td>Kamp / karavan talebi</td><td>Karavanlar için ayrı kategori ve sayfa</td></tr>
-                    <tr><td>Bilgilendirici içerik</td><td>Blog ve SSS bölümleri</td></tr>
+                    <tr><td>Bilgilendirici içerik</td><td>Blog (arama, etiket, beğeni, yorum) ve SSS bölümleri</td></tr>
+                    <tr><td>Filo takibi</td><td>Plaka ile anlık "araç nerede?" sorgusu, lokasyon panosu, gecikmiş iade uyarısı</td></tr>
+                    <tr><td>Raporlama</td><td>Tarih / lokasyon / kategori / marka bazlı ciro ve doluluk raporu, Excel çıktısı</td></tr>
+                    <tr><td>Üyelik ve yetki</td><td>ASP.NET Core Identity ile üyelik, Admin / Personel / Üye rolleri</td></tr>
+                    <tr><td>Canlı bildirim</td><td>SignalR ile yönetim panelinde anlık rezervasyon, mesaj ve yorum bildirimleri</td></tr>
                 </tbody>
             </table>
         </div>

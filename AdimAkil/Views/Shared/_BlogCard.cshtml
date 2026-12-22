@@ -1,0 +1,28 @@
+@model BlogCardViewModel
+@if (Model.Size == "small")
+{
+    <a class="blog-card small-card" asp-area="" asp-controller="Blog" asp-action="Detail" asp-route-id="@Model.Slug">
+        <div class="blog-cover sm">@if (!string.IsNullOrEmpty(Model.ImageUrl)) { <img src="@Model.ImageUrl" alt="@Model.Title" /> } else { <span>@Model.CoverEmoji</span> }</div>
+        <div class="p-3">
+            <h6 class="mb-1">@Model.Title</h6>
+            <span class="small text-muted">👁️ @Model.ViewCount · 💛 @Model.LikeCount · 💬 @Model.CommentCount</span>
+        </div>
+    </a>
+}
+else
+{
+    <a class="blog-card" asp-area="" asp-controller="Blog" asp-action="Detail" asp-route-id="@Model.Slug">
+        <div class="blog-cover">@if (!string.IsNullOrEmpty(Model.ImageUrl)) { <img src="@Model.ImageUrl" alt="@Model.Title" /> } else { <span>@Model.CoverEmoji</span> }</div>
+        <div class="p-4">
+            <div class="d-flex justify-content-between small text-muted"><span class="tag">@Model.Tag</span><span>@Model.CreatedAt.ToString("dd MMMM yyyy")</span></div>
+            <h5 class="mt-2">@Model.Title</h5>
+            <p class="text-muted small mb-2">@Model.Summary</p>
+            <div class="blog-stats">
+                <span title="Okunma">👁️ @Model.ViewCount</span>
+                <span title="Beğeni">💛 @Model.LikeCount</span>
+                <span title="Yorum">💬 @Model.CommentCount</span>
+                <span title="Okuma süresi">⏱️ @Model.ReadingMinutes dk</span>
+            </div>
+        </div>
+    </a>
+}

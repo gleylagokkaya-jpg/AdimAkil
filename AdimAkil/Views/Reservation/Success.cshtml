@@ -1,4 +1,4 @@
-@model Reservation
+@model ReservationSuccessViewModel
 @{
     ViewData["Title"] = "Rezervasyonunuz alındı";
 }
@@ -10,10 +10,10 @@
             <p class="text-muted">Bir adım attın, gerisi bizde. Rezervasyon kodunu not almayı unutma; durumunu <a asp-action="Check" asp-route-code="@Model.Code">Rezervasyon Sorgula</a> sayfasından takip edebilirsin.</p>
             <button class="btn btn-outline-dark btn-sm" data-copy="@Model.Code">📋 Kodu kopyala: <strong>@Model.Code</strong></button>
         </div>
-        <partial name="_ReservationCard" model="Model" />
+        <partial name="_ReservationCard" model="Model.Reservation" />
         <div class="d-flex gap-2 justify-content-center mt-4">
             <a asp-controller="Home" asp-action="Index" class="btn btn-aa">Ana sayfaya dön</a>
-            @if (User.Identity?.IsAuthenticated == true)
+            @if (Model.IsAuthenticated)
             {
                 <a asp-controller="Account" asp-action="MyReservations" class="btn btn-outline-dark">Rezervasyonlarım</a>
             }

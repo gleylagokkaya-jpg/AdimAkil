@@ -4,11 +4,11 @@
 }
 <section class="auth-wrap">
     <div class="auth-card fade-up">
-        <a asp-controller="Home" asp-action="Index" class="navbar-brand d-inline-flex mb-3"><partial name="_Logo" /></a>
+        <a asp-controller="Home" asp-action="Index" class="navbar-brand d-inline-flex mb-3">@Branding.Logo</a>
         <h2>Aramıza katıl 🚗</h2>
         <p class="text-muted">Üye ol, rezervasyonlarını tek yerden yönet, formları tekrar tekrar doldurma.</p>
         <form asp-action="Register" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3 validation-box"></div>
             <div class="mb-3">
                 <label asp-for="FullName" class="form-label"></label>
                 <input asp-for="FullName" class="form-control" />
@@ -30,6 +30,7 @@
                 <div class="col-sm-6">
                     <label asp-for="Password" class="form-label"></label>
                     <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <div class="form-text">En az 6 karakter ve en az 1 rakam.</div>
                     <span asp-validation-for="Password" class="text-danger small"></span>
                 </div>
                 <div class="col-sm-6">
@@ -37,6 +38,11 @@
                     <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
                     <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                 </div>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="AcceptTerms" class="form-check-input" required />
+                <label class="form-check-label small" asp-for="AcceptTerms"><a asp-controller="Home" asp-action="Privacy" target="_blank">Kiralama koşullarını ve KVKK metnini</a> okudum, kabul ediyorum.</label>
+                <span asp-validation-for="AcceptTerms" class="text-danger small d-block"></span>
             </div>
             <button type="submit" class="btn btn-aa w-100 btn-lg">Üye Ol</button>
         </form>

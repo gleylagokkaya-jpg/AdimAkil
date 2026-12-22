@@ -1,69 +1,114 @@
-@model List<Car>
+@model AdminCarListViewModel
 @{
-    ViewData["Title"] = "Araçlar";
-    var cats = ViewBag.Categories as List<Category> ?? new();
-    int? catId = ViewBag.CategoryId;
-}
-<div class="admin-card">
-    <div class="admin-card-head flex-wrap gap-2">
-        <form method="get" class="d-flex gap-2 flex-wrap">
-            <input type="search" name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Model, marka, renk ara…" style="width:220px" />
-            <select name="categoryId" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()">
-                <option value="">Tüm kategoriler</option>
-                @foreach (var c in cats)
-                {
-                    <option value="@c.Id" selected="@(catId == c.Id)">@c.Icon @c.Name</option>
-                }
-            </select>
-            <button class="btn btn-sm btn-light">Filtrele</button>
-        </form>
-        <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Araç</a>
-    </div>
-
-    @if (Model.Count == 0)
+    ViewData["Title"] = "Filo / Araçlar";
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var tabs = new[]
     {
-        <div class="alert alert-danger">Henüz araç eklenmedi!</div>
+        ("", "Tümü", Model.TotalCount),
+        ("ofiste", "🅿️ Ofiste", Model.InOfficeCount),
+        ("kirada", "🛣️ Kirada", Model.RentedCount),
+        ("gecikmis", "⏰ Gecikmiş", Model.OverdueCount),
+        ("pasif", "🔧 Pasif", Model.PassiveCount)
+    };
+}
+<div class="status-tabs mb-3">
+    @foreach (var t in tabs)
+    {
+        <a asp-action="Index" asp-route-Status="@t.Item1" asp-route-Q="@Model.Q" asp-route-BrandId="@Model.BrandId" asp-route-CategoryId="@Model.CategoryId" asp-route-LocationId="@Model.LocationId"
+           class="@((Model.Status ?? "") == t.Item1 ? "active" : "")">@t.Item2 <span>@t.Item3</span></a>
+    }
+</div>
+<div class="admin-card">
+    <form method="get" class="filter-bar mb-3" id="fleetFilter">
+        <input type="hidden" name="Status" value="@Model.Status" />
+        <input type="search" name="Q" value="@Model.Q" class="form-control form-control-sm" placeholder="Plaka, marka, model, renk…" style="max-width:230px" />
+        <select name="BrandId" class="form-select form-select-sm" style="max-width:160px">
+            <option value="">Tüm markalar</option>
+            @foreach (var b in Model.Brands) { <option value="@b.Id" selected="@(Model.BrandId == b.Id)">@b.Name</option> }
+        </select>
+        <select name="CategoryId" class="form-select form-select-sm" style="max-width:170px">
+            <option value="">Tüm kategoriler</option>
+            @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Icon @c.Name</option> }
+        </select>
+        <select name="LocationId" class="form-select form-select-sm" style="max-width:230px">
+            <option value="">Tüm lokasyonlar</option>
+            @foreach (var l in Model.Locations) { <option value="@l.Id" selected="@(Model.LocationId == l.Id)">@l.City · @l.Name (@l.CarCount)</option> }
+        </select>
+        <select name="Sort" class="form-select form-select-sm" style="max-width:150px">
+            <option value="">Marka / Model</option>
+            <option value="plate" selected="@(Model.Sort == "plate")">Plaka</option>
+            <option value="location" selected="@(Model.Sort == "location")">Lokasyon</option>
+            <option value="price" selected="@(Model.Sort == "price")">Fiyat (yüksek)</option>
+            <option value="km" selected="@(Model.Sort == "km")">Kilometre (yüksek)</option>
+        </select>
+        <button class="btn btn-sm btn-light">Filtrele</button>
+        <a asp-action="Index" class="btn btn-sm btn-link">Temizle</a>
+        @if (isAdmin)
+        {
+            <a asp-action="Add" class="btn btn-aa btn-sm ms-auto">+ Yeni Araç</a>
+        }
+    </form>
+
+    <p class="small text-muted mb-2"><strong>@Model.Cars.Count</strong> araç listeleniyor</p>
+    @if (Model.Cars.Count == 0)
+    {
+        <div class="alert alert-warning">Filtreye uygun araç bulunamadı.</div>
     }
     <div class="table-responsive">
         <table class="table admin-table align-middle">
             <thead>
                 <tr>
                     <th style="width:110px"></th>
-                    <th>Araç</th>
+                    <th>Plaka / Araç</th>
                     <th>Kategori</th>
-                    <th>Özellik</th>
+                    <th>Nerede?</th>
+                    <th>Durum</th>
+                    <th>Km</th>
                     <th>Günlük</th>
-                    <th class="text-center">Öne Çıkan</th>
-                    <th class="text-center">Aktif</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-center">Öne Çıkan</th>
+                        <th class="text-center">Aktif</th>
+                    }
                     <th class="text-end">İşlemler</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var car in Model)
+                @foreach (var car in Model.Cars)
                 {
                     <tr>
-                        <td><div class="admin-thumb"><partial name="~/Views/Shared/_CarVisual.cshtml" model="car" /></div></td>
+                        <td><div class="admin-thumb"><partial name="~/Views/Shared/_CarVisual.cshtml" model="car.Visual" /></div></td>
                         <td>
-                            <strong>@car.FullName</strong>
-                            <div class="small text-muted"><span class="color-dot" style="background:@car.ColorHex"></span>@car.Color · @car.Year</div>
+                            <a asp-action="Track" asp-route-plate="@car.Plate" class="plate text-decoration-none">@car.Plate</a>
+                            <div class="mt-1"><strong>@car.FullName</strong></div>
+                            <div class="small text-muted"><span class="color-dot" style="background:@car.ColorHex"></span>@car.Color · @car.Year · @car.FuelType</div>
                         </td>
-                        <td>@car.Category?.Icon @car.Category?.Name</td>
-                        <td class="small">@car.FuelType · @car.Transmission · @car.Seats kişi</td>
+                        <td>@car.CategoryIcon @car.CategoryName</td>
+                        <td class="small" style="max-width:260px">@car.WhereText</td>
+                        <td><span class="badge text-bg-@car.StateBadge">@car.StateIcon @car.StateText</span></td>
+                        <td class="small">@car.Mileage.ToString("N0")</td>
                         <td class="fw-bold">@car.DailyPrice.ToString("N0") ₺</td>
-                        <td class="text-center">
-                            <div class="form-check form-switch d-inline-block">
-                                <input class="form-check-input" type="checkbox" checked="@car.IsFeatured" data-ajax-toggle="@Url.Action("ToggleFeatured", new { id = car.Id })" />
-                            </div>
-                        </td>
-                        <td class="text-center">
-                            <div class="form-check form-switch d-inline-block">
-                                <input class="form-check-input" type="checkbox" checked="@car.IsActive" data-ajax-toggle="@Url.Action("ToggleActive", new { id = car.Id })" />
-                            </div>
-                        </td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input" type="checkbox" checked="@car.IsFeatured" data-ajax-toggle="@Url.Action("ToggleFeatured", new { id = car.Id })" />
+                                </div>
+                            </td>
+                            <td class="text-center">
+                                <div class="form-check form-switch d-inline-block">
+                                    <input class="form-check-input" type="checkbox" checked="@car.IsActive" data-ajax-toggle="@Url.Action("ToggleActive", new { id = car.Id })" />
+                                </div>
+                            </td>
+                        }
                         <td class="text-end text-nowrap">
-                            <a asp-area="" asp-controller="Cars" asp-action="Detail" asp-route-id="@car.Id" target="_blank" class="btn btn-light btn-sm" title="Sitede gör">👁️</a>
-                            <a asp-action="Edit" asp-route-id="@car.Id" class="btn btn-primary btn-sm">Düzenle</a>
-                            <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = car.Id })" data-confirm="@car.FullName silinsin mi?">Sil</button>
+                            <a asp-action="Track" asp-route-plate="@car.Plate" class="btn btn-light btn-sm" title="Araç nerede?">📍</a>
+                            <a asp-controller="Reservations" asp-action="Index" asp-route-CarId="@car.Id" class="btn btn-light btn-sm" title="Rezervasyon geçmişi">🧾</a>
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@car.Id" class="btn btn-primary btn-sm">Düzenle</a>
+                                <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = car.Id })" data-confirm="@car.Plate - @car.FullName silinsin mi?">Sil</button>
+                            }
                         </td>
                     </tr>
                 }
@@ -71,3 +116,8 @@
         </table>
     </div>
 </div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('#fleetFilter select').forEach(s => s.addEventListener('change', () => s.form.submit()));
+    </script>
+}

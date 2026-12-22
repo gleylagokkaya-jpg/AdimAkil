@@ -2,6 +2,7 @@ using AdimAkil.Models;
 using AdimAkil.Repositories;
 using AdimAkil.Services;
 using AdimAkil.ViewModels;
+using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AdimAkil.Controllers
@@ -11,18 +12,23 @@ namespace AdimAkil.Controllers
         private readonly ReservationRepository _reservationRepository;
         private readonly CarRepository _carRepository;
         private readonly LocationRepository _locationRepository;
+        private readonly AdminNotifier _notifier;
+        private readonly IMapper _mapper;
 
         public ReservationController(ReservationRepository reservationRepository,
-            CarRepository carRepository, LocationRepository locationRepository)
+            CarRepository carRepository, LocationRepository locationRepository,
+            AdminNotifier notifier, IMapper mapper)
         {
             _reservationRepository = reservationRepository;
             _carRepository = carRepository;
             _locationRepository = locationRepository;
+            _notifier = notifier;
+            _mapper = mapper;
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(ReservationCreateViewModel model)
+        public async Task<IActionResult> Create(ReservationCreateViewModel model)
         {
             var car = _carRepository.GetDetail(model.CarId);
             if (car == null || !car.IsActive) return NotFound();
@@ -48,41 +54,30 @@ namespace AdimAkil.Controllers
 
             if (!ModelState.IsValid || quote == null)
             {
-                var vm = new CarDetailViewModel
+                var vm = _mapper.Map<CarDetailViewModel>(car);
+                vm.SimilarCars = _mapper.Map<List<CarCardViewModel>>(_carRepository.GetSimilar(car));
+                model.LocationOptions = new LocationOptionsViewModel
                 {
-                    Car = car,
-                    Locations = _locationRepository.GetActive(),
-                    SimilarCars = _carRepository.GetSimilar(car),
-                    Reservation = model
+                    Locations = _mapper.Map<List<LocationViewModel>>(_locationRepository.GetActive())
                 };
+                vm.Reservation = model;
                 return View("~/Views/Cars/Detail.cshtml", vm);
             }
 
-            var reservation = new Reservation
-            {
-                Code = _reservationRepository.GenerateUniqueCode(),
-                CarId = car.Id,
-                PickupLocationId = model.PickupLocationId,
-                ReturnLocationId = model.ReturnLocationId,
-                PickupDate = model.PickupDate,
-                ReturnDate = model.ReturnDate,
-                DriverAge = model.DriverAge,
-                FullName = model.FullName.Trim(),
-                Email = model.Email.Trim().ToLowerInvariant(),
-                Phone = model.Phone.Trim(),
-                Note = model.Note,
-                AdditionalDriver = model.AdditionalDriver,
-                ChildSeat = model.ChildSeat,
-                FullInsurance = model.FullInsurance,
-                TotalDays = quote.Days,
-                DailyPrice = car.DailyPrice,
-                ExtrasTotal = quote.ExtrasTotal,
-                TotalPrice = quote.Total,
-                Status = ReservationStatus.Pending,
-                UserId = User.GetUserId(),
-                CreatedAt = DateTime.Now
-            };
+            var reservation = _mapper.Map<Reservation>(model);
+            reservation.Code = _reservationRepository.GenerateUniqueCode();
+            reservation.TotalDays = quote.Days;
+            reservation.DailyPrice = car.DailyPrice;
+            reservation.ExtrasTotal = quote.ExtrasTotal;
+            reservation.TotalPrice = quote.Total;
+            reservation.Status = ReservationStatus.Pending;
+            reservation.UserId = User.GetUserId();
+            reservation.CreatedAt = DateTime.Now;
             _reservationRepository.Add(reservation);
+
+            await _notifier.NotifyAsync("reservation", "🧾", "Yeni rezervasyon",
+                $"{reservation.Code} · {car.FullName} ({car.Plate}) · {reservation.FullName} · {reservation.TotalPrice:N0} ₺",
+                Url.Action("Detail", "Reservations", new { area = "Admin", id = reservation.Id }));
 
             return RedirectToAction(nameof(Success), new { id = reservation.Code });
         }
@@ -91,19 +86,25 @@ namespace AdimAkil.Controllers
         {
             var reservation = _reservationRepository.GetByCode(id);
             if (reservation == null) return NotFound();
-            return View(reservation);
+            var model = new ReservationSuccessViewModel
+            {
+                Code = reservation.Code,
+                Reservation = _mapper.Map<ReservationCardViewModel>(reservation),
+                IsAuthenticated = User.Identity?.IsAuthenticated == true
+            };
+            return View(model);
         }
 
-        // Aktif rezervasyon kontrolü sayfası
         public IActionResult Check(string? code)
         {
-            return View(new ReservationLookupViewModel { Code = code ?? string.Empty });
+            var model = new ReservationCheckViewModel { Code = code ?? string.Empty };
+            if (User.Identity?.IsAuthenticated == true) model.Email = User.GetEmail();
+            return View(model);
         }
 
-        // AJAX: kod + e-posta ile rezervasyon sorgulama
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Lookup(ReservationLookupViewModel model)
+        public IActionResult Lookup(ReservationCheckViewModel model)
         {
             if (!ModelState.IsValid)
                 return Json(new { success = false, message = "Rezervasyon kodu ve e-posta adresini doğru giriniz." });
@@ -112,13 +113,12 @@ namespace AdimAkil.Controllers
             if (reservation == null)
                 return Json(new { success = false, message = "Bu bilgilerle eşleşen bir rezervasyon bulunamadı." });
 
-            return PartialView("_ReservationCard", reservation);
+            return PartialView("_ReservationCard", _mapper.Map<ReservationCardViewModel>(reservation));
         }
 
-        // AJAX: müşteri kendi rezervasyonunu iptal eder
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Cancel(string code, string email)
+        public async Task<IActionResult> Cancel(string code, string email)
         {
             var reservation = _reservationRepository.GetByCodeAndEmail(code ?? "", email ?? "");
             if (reservation == null)
@@ -131,6 +131,11 @@ namespace AdimAkil.Controllers
                 return Json(new { success = false, message = "Alış saatine 24 saatten az kaldığı için online iptal yapılamaz. Lütfen bizi arayın." });
 
             _reservationRepository.ChangeStatus(reservation.Id, ReservationStatus.Cancelled);
+
+            await _notifier.NotifyAsync("cancel", "❌", "Rezervasyon iptal edildi",
+                $"{reservation.Code} · {reservation.FullName} müşteri tarafından iptal edildi.",
+                Url.Action("Detail", "Reservations", new { area = "Admin", id = reservation.Id }));
+
             return Json(new { success = true, message = "Rezervasyonunuz iptal edildi." });
         }
     }

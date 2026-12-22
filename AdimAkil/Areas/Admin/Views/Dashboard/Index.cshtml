@@ -1,4 +1,4 @@
-@model DashboardViewModel
+@model AdminDashboardViewModel
 @{
     ViewData["Title"] = "Gösterge Paneli";
     var totalStatus = Math.Max(1, Model.StatusCounts.Values.Sum());
@@ -6,17 +6,29 @@
     var maxCity = Math.Max(1, Model.TopCities.Select(x => x.Count).DefaultIfEmpty(0).Max());
 }
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-orange"><span class="kpi-icon">🧾</span><div><small>Toplam Rezervasyon</small><strong>@Model.ReservationCount</strong><span>@Model.PendingCount onay bekliyor</span></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-lime"><span class="kpi-icon">💰</span><div><small>Toplam Ciro</small><strong>@Model.TotalRevenue.ToString("N0") ₺</strong><span>Bu ay: @Model.MonthRevenue.ToString("N0") ₺</span></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-blue"><span class="kpi-icon">🚗</span><div><small>Filo</small><strong>@Model.ActiveCarCount / @Model.CarCount</strong><span>@Model.CaravanCount karavan · @Model.BrandCount marka</span></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-dark"><span class="kpi-icon">🔑</span><div><small>Şu an kirada</small><strong>@Model.ActiveRentalCount</strong><span>@Model.UserCount üye · @Model.UnreadMessageCount okunmamış mesaj</span></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-orange"><span class="kpi-icon">🧾</span><div><small>Toplam Rezervasyon</small><strong data-live="total">@Model.ReservationCount</strong><span><b data-live="pending">@Model.PendingCount</b> onay bekliyor</span></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-lime"><span class="kpi-icon">💰</span><div><small>Toplam Ciro</small><strong data-live="revenue" data-money>@Model.TotalRevenue.ToString("N0") ₺</strong><span>Bu ay: @Model.MonthRevenue.ToString("N0") ₺</span></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-blue"><span class="kpi-icon">🚗</span><div><small>Filo · Ofiste / Toplam</small><strong>@Model.InOfficeCount / @Model.CarCount</strong><span>@Model.CaravanCount karavan · @Model.BrandCount marka</span></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="kpi kpi-dark"><span class="kpi-icon">🔑</span><div><small>Şu an kirada</small><strong data-live="active">@Model.ActiveRentalCount</strong><span>@Model.UserCount üye · <b data-live="unread">@Model.UnreadMessageCount</b> okunmamış mesaj</span></div></div></div>
 </div>
+
+@if (Model.OverdueCars.Any())
+{
+    <div class="alert alert-danger d-flex flex-wrap align-items-center gap-2 mb-4">
+        <strong>⏰ İadesi geciken @Model.OverdueCount araç var!</strong>
+        @foreach (var c in Model.OverdueCars)
+        {
+            <a class="plate plate-sm text-decoration-none" asp-controller="Cars" asp-action="Track" asp-route-plate="@c.Plate" title="@c.WhereText">@c.Plate</a>
+        }
+        <a asp-controller="Cars" asp-action="Index" asp-route-Status="gecikmis" class="ms-auto btn btn-sm btn-outline-danger">Listele ➜</a>
+    </div>
+}
 
 <div class="row g-3">
     <div class="col-xl-8">
         <div class="admin-card">
             <div class="admin-card-head">
-                <h5>Son Rezervasyonlar</h5>
+                <h5>Son Rezervasyonlar <span class="badge text-bg-success ms-1 d-none" id="newResBadge">yeni</span></h5>
                 <a asp-controller="Reservations" asp-action="Index" class="btn btn-sm btn-light">Tümü ➜</a>
             </div>
             <div class="table-responsive">
@@ -28,10 +40,10 @@
                             <tr>
                                 <td><a asp-controller="Reservations" asp-action="Detail" asp-route-id="@r.Id" class="fw-bold">@r.Code</a></td>
                                 <td>@r.FullName</td>
-                                <td><span class="color-dot" style="background:@r.Car?.ColorHex"></span>@r.Car?.FullName</td>
+                                <td><span class="color-dot" style="background:@r.CarColorHex"></span>@r.CarFullName <div class="small"><span class="plate plate-sm">@r.CarPlate</span></div></td>
                                 <td class="small">@r.PickupDate.ToString("dd.MM") – @r.ReturnDate.ToString("dd.MM.yyyy")</td>
                                 <td>@r.TotalPrice.ToString("N0") ₺</td>
-                                <td><span class="badge text-bg-@r.Status.ToBadge()">@r.Status.ToText()</span></td>
+                                <td><span class="badge text-bg-@r.StatusBadge">@r.StatusText</span></td>
                             </tr>
                         }
                     </tbody>
@@ -46,12 +58,42 @@
             {
                 var c = Model.StatusCounts.TryGetValue(s, out var v) ? v : 0;
                 <div class="bar-row">
-                    <div class="d-flex justify-content-between small"><span>@s.ToText()</span><strong>@c</strong></div>
+                    <div class="d-flex justify-content-between small"><a asp-controller="Reservations" asp-action="Index" asp-route-Status="@s" class="text-decoration-none text-reset">@s.ToText()</a><strong>@c</strong></div>
                     <div class="progress" style="height:8px"><div class="progress-bar bg-@s.ToBadge()" style="width:@(c * 100 / totalStatus)%"></div></div>
                 </div>
             }
         </div>
     </div>
+
+    <div class="col-md-6">
+        <div class="admin-card h-100">
+            <div class="admin-card-head"><h5>🛫 Bugün teslim edilecek</h5><span class="badge text-bg-light border">@Model.TodayPickups.Count</span></div>
+            @if (!Model.TodayPickups.Any()) { <p class="text-muted small mb-0">Bugün teslim edilecek araç yok.</p> }
+            @foreach (var r in Model.TodayPickups)
+            {
+                <div class="mini-row">
+                    <span class="plate plate-sm">@r.CarPlate</span>
+                    <div class="flex-grow-1"><strong>@r.CarFullName</strong><div class="small text-muted">@r.FullName · @r.PickupLocationName · @r.PickupDate.ToString("HH:mm")</div></div>
+                    <a asp-controller="Reservations" asp-action="Detail" asp-route-id="@r.Id" class="btn btn-sm btn-light">Detay</a>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="admin-card h-100">
+            <div class="admin-card-head"><h5>🛬 Bugün iade edilecek</h5><span class="badge text-bg-light border">@Model.TodayReturns.Count</span></div>
+            @if (!Model.TodayReturns.Any()) { <p class="text-muted small mb-0">Bugün iade edilecek araç yok.</p> }
+            @foreach (var r in Model.TodayReturns)
+            {
+                <div class="mini-row">
+                    <span class="plate plate-sm">@r.CarPlate</span>
+                    <div class="flex-grow-1"><strong>@r.CarFullName</strong><div class="small text-muted">@r.FullName · @r.ReturnLocationName · @r.ReturnDate.ToString("HH:mm")</div></div>
+                    <a asp-controller="Reservations" asp-action="Detail" asp-route-id="@r.Id" class="btn btn-sm btn-light">Detay</a>
+                </div>
+            }
+        </div>
+    </div>
+
     <div class="col-md-6">
         <div class="admin-card">
             <div class="admin-card-head"><h5>🏆 En Çok Kiralanan Araçlar</h5></div>
@@ -66,7 +108,7 @@
     </div>
     <div class="col-md-6">
         <div class="admin-card">
-            <div class="admin-card-head"><h5>📍 En Çok Tercih Edilen İller</h5></div>
+            <div class="admin-card-head"><h5>📍 En Çok Tercih Edilen İller</h5><a asp-controller="Reports" asp-action="Index" class="btn btn-sm btn-light">Detaylı rapor ➜</a></div>
             @foreach (var t in Model.TopCities)
             {
                 <div class="bar-row">

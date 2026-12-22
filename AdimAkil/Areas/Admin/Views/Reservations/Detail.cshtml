@@ -1,42 +1,55 @@
-@model Reservation
+@model AdminReservationDetailViewModel
 @{
-    ViewData["Title"] = "Rezervasyon " + Model.Code;
+    var r = Model.Reservation;
+    ViewData["Title"] = "Rezervasyon " + r.Code;
 }
 <div class="row g-4">
     <div class="col-xl-8">
-        <partial name="~/Views/Shared/_ReservationCard.cshtml" model="Model" />
+        <partial name="~/Views/Shared/_ReservationCard.cshtml" model="Model.Reservation" />
         <div class="admin-card mt-4">
             <h5 class="mb-3">Müşteri & Ek Bilgiler</h5>
             <div class="row g-3 small">
-                <div class="col-md-4"><span class="text-muted d-block">Ad Soyad</span><strong>@Model.FullName</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">E-posta</span><strong>@Model.Email</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Telefon</span><strong>@Model.Phone</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Sürücü yaşı</span><strong>@Model.DriverAge</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Üye hesabı</span><strong>@(Model.User?.FullName ?? "Misafir")</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Oluşturulma</span><strong>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Tam kasko</span><strong>@(Model.FullInsurance ? "Evet" : "Hayır")</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Ek sürücü</span><strong>@(Model.AdditionalDriver ? "Evet" : "Hayır")</strong></div>
-                <div class="col-md-4"><span class="text-muted d-block">Çocuk koltuğu</span><strong>@(Model.ChildSeat ? "Evet" : "Hayır")</strong></div>
-                <div class="col-12"><span class="text-muted d-block">Müşteri notu</span><strong>@(string.IsNullOrWhiteSpace(Model.Note) ? "-" : Model.Note)</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Ad Soyad</span><strong>@r.FullName</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">E-posta</span><strong>@r.Email</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Telefon</span><strong>@r.Phone</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Sürücü yaşı</span><strong>@r.DriverAge</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Üye hesabı</span><strong>@(r.UserFullName ?? "Misafir")</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Oluşturulma</span><strong>@r.CreatedAt.ToString("dd.MM.yyyy HH:mm")</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Tam kasko</span><strong>@(r.FullInsurance ? "Evet" : "Hayır")</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Ek sürücü</span><strong>@(r.AdditionalDriver ? "Evet" : "Hayır")</strong></div>
+                <div class="col-md-4"><span class="text-muted d-block">Çocuk koltuğu</span><strong>@(r.ChildSeat ? "Evet" : "Hayır")</strong></div>
+                <div class="col-12"><span class="text-muted d-block">Müşteri notu</span><strong>@(string.IsNullOrWhiteSpace(r.Note) ? "-" : r.Note)</strong></div>
             </div>
         </div>
     </div>
     <div class="col-xl-4">
+        @if (Model.Car != null)
+        {
+            <div class="admin-card mb-4">
+                <h5 class="mb-2">📍 Araç şu an nerede?</h5>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <a asp-controller="Cars" asp-action="Track" asp-route-plate="@Model.Car.Plate" class="plate text-decoration-none">@Model.Car.Plate</a>
+                    <span class="badge text-bg-@Model.Car.StateBadge">@Model.Car.StateIcon @Model.Car.StateText</span>
+                </div>
+                <p class="small mb-0" id="carWhere">@Model.Car.WhereText</p>
+            </div>
+        }
         <div class="admin-card">
             <h5 class="mb-3">Durumu Güncelle</h5>
+            <p class="small text-muted">"Kirada" = araç müşteriye teslim edildi · "Tamamlandı" = araç dönüş noktasında teslim alındı (aracın konumu otomatik güncellenir).</p>
             <div class="d-grid gap-2" id="statusButtons">
                 @foreach (ReservationStatus s in Enum.GetValues(typeof(ReservationStatus)))
                 {
-                    <button type="button" class="btn btn-outline-@s.ToBadge() @(Model.Status == s ? "active" : "")" data-set-status="@((int)s)">@s.ToText()</button>
+                    <button type="button" class="btn btn-outline-@s.ToBadge() @(r.Status == s ? "active" : "")" data-set-status="@((int)s)">@s.ToText()</button>
                 }
             </div>
             <hr />
             <h6>Fiyat Özeti</h6>
             <ul class="list-unstyled small res-info">
-                <li><span>Günlük fiyat</span><strong>@Model.DailyPrice.ToString("N0") ₺</strong></li>
-                <li><span>Gün</span><strong>@Model.TotalDays</strong></li>
-                <li><span>Ek hizmet / ücretler</span><strong>@Model.ExtrasTotal.ToString("N0") ₺</strong></li>
-                <li class="total"><span>Toplam</span><strong>@Model.TotalPrice.ToString("N0") ₺</strong></li>
+                <li><span>Günlük fiyat</span><strong>@r.DailyPrice.ToString("N0") ₺</strong></li>
+                <li><span>Gün</span><strong>@r.TotalDays</strong></li>
+                <li><span>Ek hizmet / ücretler</span><strong>@r.ExtrasTotal.ToString("N0") ₺</strong></li>
+                <li class="total"><span>Toplam</span><strong>@r.TotalPrice.ToString("N0") ₺</strong></li>
             </ul>
             <a asp-action="Index" class="btn btn-light w-100">← Listeye dön</a>
         </div>
@@ -45,12 +58,13 @@
 @section Scripts {
     <script>
         document.querySelectorAll('[data-set-status]').forEach(btn => btn.addEventListener('click', async () => {
-            const res = await AA.post('@Url.Action("ChangeStatus", new { id = Model.Id })', { status: btn.dataset.setStatus });
+            const res = await AA.post('@Url.Action("ChangeStatus", new { id = r.Id })', { status: btn.dataset.setStatus });
             if (res.success) {
                 document.querySelectorAll('[data-set-status]').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 const badge = document.querySelector('[data-status-badge]');
                 if (badge) { badge.className = 'badge rounded-pill fs-6 text-bg-' + res.badge; badge.textContent = res.text; }
+                if (btn.dataset.setStatus === '2' || btn.dataset.setStatus === '3') setTimeout(() => location.reload(), 1200);
             }
             AA.toast(res.message, res.success ? 'success' : 'danger');
         }));

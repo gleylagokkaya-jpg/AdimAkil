@@ -1,10 +1,8 @@
 @model CarListViewModel
 @{
     ViewData["Title"] = Model.Title;
-    var f = Model.Filter;
+    var f = Model;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    var pickup = Model.Locations.FirstOrDefault(l => l.Id == f.PickupLocationId);
-    var ret = Model.Locations.FirstOrDefault(l => l.Id == f.ReturnLocationId) ?? pickup;
 }
 
 <section class="page-hero @(Model.CaravanMode ? "page-hero-caravan" : "")">
@@ -18,11 +16,11 @@
         else if (f.HasDates)
         {
             <div class="trip-summary">
-                <span>📍 <strong>@(pickup?.Name ?? "Herhangi bir nokta")</strong></span>
+                <span>📍 <strong>@(Model.PickupLocationName ?? "Herhangi bir nokta")</strong></span>
                 <span class="arrow">➜</span>
-                <span>🏁 <strong>@(ret?.Name ?? "Aynı nokta")</strong></span>
+                <span>🏁 <strong>@(Model.ReturnLocationName ?? "Aynı nokta")</strong></span>
                 <span>📅 @(f.PickupDate!.Value.ToString("dd MMM HH:mm")) – @(f.ReturnDate!.Value.ToString("dd MMM HH:mm"))</span>
-                <span>⏱️ @PriceCalculator.GetDays(f.PickupDate.Value, f.ReturnDate.Value) gün</span>
+                <span>⏱️ @Model.Days gün</span>
                 @if (f.DriverAge.HasValue) { <span>🎂 @f.DriverAge yaş</span> }
                 <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-light">Aramayı değiştir</a>
             </div>
@@ -37,7 +35,6 @@
 <section class="section pt-4">
     <div class="container">
         <div class="row g-4">
-            <!-- FİLTRE PANELİ -->
             <aside class="col-lg-3">
                 <form id="filterForm" class="filter-card" data-caravan="@(Model.CaravanMode ? "true" : "false")" data-url="@Url.Action("Filter", "Cars")">
                     <input type="hidden" name="PickupLocationId" value="@f.PickupLocationId" />
@@ -81,6 +78,17 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">📍 Aracın bulunduğu il</label>
+                        <select name="City" class="form-select">
+                            <option value="">Tüm iller</option>
+                            @foreach (var c in Model.Cities)
+                            {
+                                <option value="@c" selected="@(f.City == c)">@c</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">Yakıt</label>
                         <div class="chip-group">
                             <input type="radio" class="btn-check" name="FuelType" id="fuel_all" value="" checked="@(string.IsNullOrEmpty(f.FuelType))" />
@@ -119,10 +127,9 @@
                 </form>
             </aside>
 
-            <!-- ARAÇ LİSTESİ -->
             <div class="col-lg-9">
                 <div class="list-toolbar">
-                    <span><strong id="carCount">@Model.Cars.Count</strong> araç listeleniyor</span>
+                    <span><strong id="carCount">@Model.Grid.Cars.Count</strong> araç listeleniyor</span>
                     <select name="Sort" form="filterForm" class="form-select form-select-sm w-auto">
                         <option value="price_asc" selected="@(f.Sort == null || f.Sort == "price_asc")">Fiyat: Artan</option>
                         <option value="price_desc" selected="@(f.Sort == "price_desc")">Fiyat: Azalan</option>
@@ -133,7 +140,7 @@
                 <div class="position-relative">
                     <div class="grid-loading" id="gridLoading"><div class="spinner-border text-warning"></div></div>
                     <div class="row g-4" id="carGrid">
-                        <partial name="_CarGrid" model="Model.Cars" />
+                        <partial name="_CarGrid" model="Model.Grid" />
                     </div>
                 </div>
             </div>

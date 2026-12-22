@@ -1,15 +1,19 @@
-@model BlogPost
+@model BlogDetailViewModel
 @{
     ViewData["Title"] = Model.Title;
-    var others = ViewBag.Others as List<BlogPost> ?? new();
+    var shareText = Uri.EscapeDataString(Model.Title);
+    var shareUrl = Uri.EscapeDataString(Model.ShareUrl);
 }
 <section class="page-hero blog-hero">
     <div class="container" style="max-width:860px">
         <a asp-action="Index" class="text-white-50 small">← Tüm yazılar</a>
         <div class="blog-hero-emoji">@Model.CoverEmoji</div>
-        <span class="tag light">@Model.Tag</span>
+        @if (!string.IsNullOrEmpty(Model.Tag))
+        {
+            <a asp-action="Index" asp-route-Tag="@Model.Tag" class="tag light text-decoration-none">#@Model.Tag</a>
+        }
         <h1 class="mt-2">@Model.Title</h1>
-        <p class="mb-0 opacity-75">✍️ @Model.Author · 📅 @Model.CreatedAt.ToString("dd MMMM yyyy") · 👁️ @Model.ViewCount okunma</p>
+        <p class="mb-0 opacity-75">✍️ @Model.Author · 📅 @Model.CreatedAt.ToString("dd MMMM yyyy") · ⏱️ @Model.ReadingMinutes dk okuma · 👁️ @Model.ViewCount okunma</p>
     </div>
 </section>
 <section class="section pt-4">
@@ -22,7 +26,25 @@
         <article class="blog-content">
             @Html.Raw(Model.Content)
         </article>
-        <div class="blog-cta mt-5">
+
+        <div class="blog-actions mt-4" id="blogActions">
+            <button type="button" class="like-btn @(Model.IsLiked ? "liked" : "")" id="likeBtn"
+                    data-url="@Url.Action("Like", new { id = Model.Id })"
+                    data-auth="@(Model.IsAuthenticated ? "true" : "false")"
+                    data-login="@Url.Action("Login", "Account", new { returnUrl = Context.Request.Path })"
+                    aria-pressed="@(Model.IsLiked ? "true" : "false")">
+                <span class="heart">@(Model.IsLiked ? "💛" : "🤍")</span>
+                <span id="likeCount">@Model.LikeCount</span> beğeni
+            </button>
+            <a href="#yorumlar" class="action-pill">💬 <span data-comment-count>@Model.CommentCount</span> yorum</a>
+            <span class="ms-auto small text-muted d-none d-sm-inline">Paylaş:</span>
+            <a class="share-btn" target="_blank" rel="noopener" href="https://wa.me/?text=@(shareText)%20@(shareUrl)" title="WhatsApp">🟢</a>
+            <a class="share-btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=@(shareText)&url=@(shareUrl)" title="X / Twitter">✖️</a>
+            <a class="share-btn" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=@(shareUrl)" title="LinkedIn">💼</a>
+            <button type="button" class="share-btn" data-copy="@Model.ShareUrl" title="Bağlantıyı kopyala">🔗</button>
+        </div>
+
+        <div class="blog-cta mt-4">
             <div>
                 <strong>Okudun, öğrendin. Sıra yolda! 🚗</strong>
                 <div class="small opacity-75">Akılsız başın cezasını ayaklar çekmesin.</div>
@@ -30,20 +52,37 @@
             <a asp-controller="Cars" asp-action="Index" class="btn btn-lime">Araç kirala ➜</a>
         </div>
 
-        @if (others.Any())
+        <div class="comments mt-5" id="yorumlar">
+            <h4 class="mb-3">Yorumlar <span class="badge text-bg-light border" data-comment-count>@Model.CommentCount</span></h4>
+            <partial name="_CommentForm" model="Model.NewComment" />
+            <div class="comment-list mt-4" id="commentList"
+                 data-delete-url="@Url.Action("DeleteComment")">
+                @foreach (var c in Model.Comments)
+                {
+                    <partial name="_Comment" model="c" />
+                }
+            </div>
+            @if (!Model.Comments.Any())
+            {
+                <p class="text-muted small" id="noComments">Henüz yorum yok. İlk yorumu sen yap! ✍️</p>
+            }
+        </div>
+
+        @if (Model.Related.Any())
         {
-            <h4 class="mt-5 mb-3">Diğer yazılar</h4>
+            <h4 class="mt-5 mb-3">İlgili yazılar</h4>
             <div class="row g-3">
-                @foreach (var p in others)
+                @foreach (var p in Model.Related)
                 {
                     <div class="col-md-4">
-                        <a class="blog-card small-card" asp-action="Detail" asp-route-id="@p.Slug">
-                            <div class="blog-cover sm"><span>@p.CoverEmoji</span></div>
-                            <div class="p-3"><h6 class="mb-0">@p.Title</h6></div>
-                        </a>
+                        <partial name="_BlogCard" model="p" />
                     </div>
                 }
             </div>
         }
     </div>
 </section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>AA.initBlog();</script>
+}

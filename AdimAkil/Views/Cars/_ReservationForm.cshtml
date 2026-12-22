@@ -1,0 +1,75 @@
+@model ReservationCreateViewModel
+@{
+    var r = Model;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var minDate = DateTime.Now.ToString("yyyy-MM-ddTHH:mm", inv);
+}
+<div class="booking-card" id="booking">
+    <h4 class="mb-3">Rezervasyon Yap</h4>
+    <form asp-controller="Reservation" asp-action="Create" method="post" id="bookingForm" data-quote-url="@Url.Action("Quote", "Cars")">
+        <div asp-validation-summary="All" class="alert alert-danger py-2 small validation-box"></div>
+        <input type="hidden" name="CarId" value="@r.CarId" />
+
+        <div class="row g-2">
+            <div class="col-12">
+                <label class="form-label">📍 Alış yeri</label>
+                <select name="PickupLocationId" class="form-select" data-selected="@r.PickupLocationId" required>
+                    <option value="">Seçiniz</option>
+                    <partial name="_LocationOptions" model="r.LocationOptions" />
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label">🏁 Dönüş yeri</label>
+                <select name="ReturnLocationId" class="form-select" data-selected="@r.ReturnLocationId" required>
+                    <option value="">Seçiniz</option>
+                    <partial name="_LocationOptions" model="r.LocationOptions" />
+                </select>
+            </div>
+            <div class="col-6">
+                <label class="form-label">📅 Alış</label>
+                <input type="datetime-local" name="PickupDate" class="form-control" min="@minDate" value="@r.PickupDate.ToString("yyyy-MM-ddTHH:mm", inv)" required />
+            </div>
+            <div class="col-6">
+                <label class="form-label">📅 Dönüş</label>
+                <input type="datetime-local" name="ReturnDate" class="form-control" min="@minDate" value="@r.ReturnDate.ToString("yyyy-MM-ddTHH:mm", inv)" required />
+            </div>
+            <div class="col-12">
+                <label class="form-label">🎂 Sürücü yaşı</label>
+                <input type="number" name="DriverAge" class="form-control" min="18" max="85" value="@r.DriverAge" required />
+            </div>
+        </div>
+
+        <div class="extras mt-3">
+            <label class="extra"><input type="checkbox" name="FullInsurance" value="true" checked="@r.FullInsurance" /> <span>🛡️ Tam kasko <small>+@PriceCalculator.FullInsuranceDaily.ToString("N0") ₺/gün</small></span></label>
+            <label class="extra"><input type="checkbox" name="AdditionalDriver" value="true" checked="@r.AdditionalDriver" /> <span>👥 Ek sürücü <small>+@PriceCalculator.AdditionalDriverDaily.ToString("N0") ₺/gün</small></span></label>
+            <label class="extra"><input type="checkbox" name="ChildSeat" value="true" checked="@r.ChildSeat" /> <span>👶 Çocuk koltuğu <small>+@PriceCalculator.ChildSeatDaily.ToString("N0") ₺/gün</small></span></label>
+        </div>
+
+        <div class="quote-box mt-3" id="quoteBox">
+            <div class="text-muted small">Fiyat hesaplanıyor…</div>
+        </div>
+
+        <hr />
+        <h6 class="mb-2">Sürücü bilgileri</h6>
+        <div class="row g-2">
+            <div class="col-12">
+                <input name="FullName" class="form-control" placeholder="Ad Soyad" value="@r.FullName" required />
+            </div>
+            <div class="col-sm-6">
+                <input name="Email" type="email" class="form-control" placeholder="E-posta" value="@r.Email" required />
+            </div>
+            <div class="col-sm-6">
+                <input name="Phone" type="tel" class="form-control" placeholder="Telefon" value="@r.Phone" required />
+            </div>
+            <div class="col-12">
+                <textarea name="Note" class="form-control" rows="2" placeholder="Uçuş numarası, özel istek… (opsiyonel)">@r.Note</textarea>
+            </div>
+        </div>
+        <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="AcceptTerms" value="true" id="acceptTerms" required />
+            <label class="form-check-label small" for="acceptTerms"><a asp-controller="Home" asp-action="Privacy" target="_blank">Kiralama koşullarını</a> okudum, kabul ediyorum.</label>
+        </div>
+        <button type="submit" class="btn btn-aa btn-lg w-100 mt-3" id="bookBtn">Rezervasyonu Tamamla ✓</button>
+        <p class="text-center small text-muted mt-2 mb-0">Ödeme araç tesliminde alınır. Şimdi kartınızdan ücret çekilmez.</p>
+    </form>
+</div>

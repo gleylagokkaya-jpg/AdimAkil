@@ -1,4 +1,4 @@
-@model Location
+@model LocationViewModel
 @{
     var isNew = Model.Id == 0;
     ViewData["Title"] = isNew ? "Yeni Lokasyon" : "Lokasyon Düzenle";
@@ -15,7 +15,7 @@
             </div>
             <div class="col-md-4">
                 <label asp-for="Type" class="form-label"></label>
-                <select asp-for="Type" asp-items="ViewBag.Types" class="form-select"></select>
+                <select asp-for="Type" asp-items="new SelectList(Lookups.LocationTypes)" class="form-select"></select>
             </div>
             <div class="col-md-5">
                 <label asp-for="City" class="form-label"></label>

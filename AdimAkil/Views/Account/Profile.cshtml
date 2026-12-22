@@ -1,0 +1,57 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow light">🙍 Üyelik bilgilerim</span>
+        <h1>Merhaba @Model.FullName.Split(' ')[0]!</h1>
+        <p class="mb-0">@Model.CreatedAt.ToString("dd MMMM yyyy") tarihinden beri AdımAkıl üyesisin.</p>
+    </div>
+</section>
+<section class="section pt-4">
+    <div class="container" style="max-width:960px">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="panel">
+                    <h4 class="mb-3">Bilgilerimi güncelle</h4>
+                    <form asp-action="Profile" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small validation-box"></div>
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" readonly disabled />
+                            <div class="form-text">E-posta adresi giriş için kullanıldığından değiştirilemez.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <button type="submit" class="btn btn-aa">💾 Kaydet</button>
+                        <a asp-action="ChangePassword" class="btn btn-outline-dark">🔑 Şifre değiştir</a>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel">
+                    <h5 class="mb-3">Hesap özeti</h5>
+                    <ul class="list-unstyled res-info small mb-3">
+                        <li><span>Rollerim</span><strong>@string.Join(", ", Model.Roles)</strong></li>
+                        <li><span>Rezervasyon</span><strong>@Model.ReservationCount</strong></li>
+                        <li><span>Beğendiğim yazı</span><strong>@Model.LikeCount</strong></li>
+                        <li><span>Yorumlarım</span><strong>@Model.CommentCount</strong></li>
+                    </ul>
+                    <a asp-action="MyReservations" class="btn btn-light w-100">🧾 Rezervasyonlarım</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

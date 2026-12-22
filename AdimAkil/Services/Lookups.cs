@@ -1,6 +1,5 @@
 namespace AdimAkil.Services
 {
-    /// <summary>Formlarda kullanılan sabit seçenek listeleri.</summary>
     public static class Lookups
     {
         public static readonly string[] BodyTypes = { "Hatchback", "Sedan", "SUV", "Coupe", "Van", "Karavan" };

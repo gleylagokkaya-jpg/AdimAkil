@@ -1,4 +1,4 @@
-@model Car
+@model CarVisualViewModel
 @{
     var gid = "g" + Guid.NewGuid().ToString("N").Substring(0, 8);
     var hex = string.IsNullOrWhiteSpace(Model.ColorHex) ? "#e5e7eb" : Model.ColorHex;
@@ -29,7 +29,7 @@
             glassPath = "M28 30 L76 30 L76 52 L28 52 Z M150 30 L186 30 L186 50 L150 50 Z M207 47 L220 53 C224 59 226 63 226 68 L207 68 Z";
             w1 = 56; w2 = 190;
             break;
-        default: // Sedan
+        default:
             bodyPath = "M14 90 C12 76 18 68 34 65 L74 60 C88 44 104 36 128 35 L150 35 C170 36 186 46 200 60 L220 64 C230 66 234 74 232 90 Z";
             glassPath = "M82 60 C94 46 108 41 128 40 L146 40 C162 41 174 48 186 60 Z";
             break;
@@ -37,11 +37,11 @@
 }
 @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
 {
-    <img src="@Model.ImageUrl" alt="@Model.FullName" class="car-photo" loading="lazy" />
+    <img src="@Model.ImageUrl" alt="@Model.Title" class="car-photo" loading="lazy" />
 }
 else
 {
-    <svg class="car-svg" viewBox="0 0 244 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="@Model.FullName - @Model.Color">
+    <svg class="car-svg" viewBox="0 0 244 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="@Model.Title @Model.Color">
         <defs>
             <linearGradient id="@(gid)s" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#fff" stop-opacity=".55" />

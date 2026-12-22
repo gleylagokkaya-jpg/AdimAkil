@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using AdimAkil.Models;
 
 namespace AdimAkil.ViewModels
 {
@@ -59,37 +58,7 @@ namespace AdimAkil.ViewModels
 
         [Display(Name = "Kiralama koşullarını okudum, kabul ediyorum")]
         public bool AcceptTerms { get; set; }
-    }
 
-    public class ReservationLookupViewModel
-    {
-        [Display(Name = "Rezervasyon Kodu")]
-        [Required(ErrorMessage = "Rezervasyon kodunu giriniz!")]
-        public string Code { get; set; } = string.Empty;
-
-        [Display(Name = "E-posta")]
-        [Required(ErrorMessage = "E-posta giriniz!")]
-        [EmailAddress(ErrorMessage = "Geçerli bir e-posta giriniz!")]
-        public string Email { get; set; } = string.Empty;
-    }
-
-    public class DashboardViewModel
-    {
-        public int CarCount { get; set; }
-        public int ActiveCarCount { get; set; }
-        public int CaravanCount { get; set; }
-        public int BrandCount { get; set; }
-        public int LocationCount { get; set; }
-        public int UserCount { get; set; }
-        public int ReservationCount { get; set; }
-        public int PendingCount { get; set; }
-        public int ActiveRentalCount { get; set; }
-        public int UnreadMessageCount { get; set; }
-        public decimal TotalRevenue { get; set; }
-        public decimal MonthRevenue { get; set; }
-        public List<Reservation> LatestReservations { get; set; } = new();
-        public Dictionary<ReservationStatus, int> StatusCounts { get; set; } = new();
-        public List<(string Name, int Count)> TopCars { get; set; } = new();
-        public List<(string City, int Count)> TopCities { get; set; } = new();
+        public LocationOptionsViewModel LocationOptions { get; set; } = new();
     }
 }

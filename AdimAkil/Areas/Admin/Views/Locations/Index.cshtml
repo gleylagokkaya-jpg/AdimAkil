@@ -1,23 +1,32 @@
-@model List<Location>
+@model AdminLocationListViewModel
 @{
     ViewData["Title"] = "Lokasyonlar";
 }
 <div class="admin-card">
     <div class="admin-card-head">
-        <span class="text-muted small">@(Model.Count(l => l.IsAirport)) havalimanı · @(Model.Count(l => !l.IsAirport)) şehir ofisi</span>
+        <form method="get" class="d-flex gap-2 align-items-center flex-wrap">
+            <input type="search" name="Q" value="@Model.Q" class="form-control form-control-sm" placeholder="Ad, kod, adres ara…" style="width:200px" />
+            <select name="City" class="form-select form-select-sm" style="width:160px" onchange="this.form.submit()">
+                <option value="">Tüm iller</option>
+                @foreach (var c in Model.Cities) { <option value="@c" selected="@(Model.City == c)">@c</option> }
+            </select>
+            <button class="btn btn-sm btn-light">Ara</button>
+            <span class="text-muted small">@(Model.Locations.Count(l => l.IsAirport)) havalimanı · @(Model.Locations.Count(l => !l.IsAirport)) şehir ofisi</span>
+        </form>
         <a asp-action="Add" class="btn btn-aa btn-sm">+ Yeni Lokasyon</a>
     </div>
     <div class="table-responsive">
         <table class="table admin-table align-middle">
-            <thead><tr><th>Lokasyon</th><th>İl</th><th>Tip</th><th>Telefon</th><th>Hizmet Bedeli</th><th class="text-center">Popüler</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
+            <thead><tr><th>Lokasyon</th><th>İl</th><th>Tip</th><th>Telefon</th><th>Araç</th><th>Hizmet Bedeli</th><th class="text-center">Popüler</th><th>Durum</th><th class="text-end">İşlemler</th></tr></thead>
             <tbody>
-                @foreach (var l in Model)
+                @foreach (var l in Model.Locations)
                 {
                     <tr>
                         <td>@if (!string.IsNullOrEmpty(l.Code)) { <span class="badge text-bg-dark me-1">@l.Code</span> }<strong>@l.Name</strong><div class="small text-muted">@l.Address</div></td>
                         <td>@l.City</td>
                         <td>@(l.IsAirport ? "✈️" : "🏢") @l.Type</td>
                         <td class="small">@l.Phone</td>
+                        <td><a asp-controller="Cars" asp-action="Index" asp-route-LocationId="@l.Id" class="badge text-bg-light border text-decoration-none">🚗 @l.CarCount</a></td>
                         <td>@l.ServiceFee.ToString("N0") ₺</td>
                         <td class="text-center">
                             <div class="form-check form-switch d-inline-block">

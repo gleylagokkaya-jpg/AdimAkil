@@ -1,0 +1,93 @@
+@model CarStatusViewModel
+@{
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+}
+<div class="track-card fade-in state-@Model.StateBadge" data-car-id="@Model.Id">
+    <div class="track-head">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="plate plate-lg">@Model.Plate</span>
+            <div>
+                <h4 class="mb-0">@Model.FullName <small class="text-muted fw-normal">@Model.Year</small></h4>
+                <div class="small text-muted"><span class="color-dot" style="background:@Model.ColorHex"></span>@Model.Color · @Model.CategoryIcon @Model.CategoryName · @Model.FuelType · @Model.Transmission · @Model.Mileage.ToString("N0") km</div>
+            </div>
+        </div>
+        <span class="badge fs-6 text-bg-@Model.StateBadge">@Model.StateIcon @Model.StateText</span>
+    </div>
+
+    <div class="row g-3 align-items-center mt-1">
+        <div class="col-md-4">
+            <div class="track-visual"><partial name="~/Views/Shared/_CarVisual.cshtml" model="Model.Visual" /></div>
+        </div>
+        <div class="col-md-8">
+            <div class="where-box">
+                <div class="where-label">📍 Bu araç şu an nerede?</div>
+                <div class="where-text">@Model.WhereText</div>
+            </div>
+
+            @if (Model.ActiveRental != null)
+            {
+                var r = Model.ActiveRental;
+                <div class="route-box mt-3">
+                    <div><span class="route-label">Çıkış</span><strong>@r.PickupLocationName</strong><span class="text-muted d-block small">@r.PickupDate.ToString("dd.MM.yyyy HH:mm")</span></div>
+                    <div class="route-arrow">➜</div>
+                    <div><span class="route-label">Dönüş</span><strong>@r.ReturnLocationName</strong><span class="text-muted d-block small">@r.ReturnDate.ToString("dd.MM.yyyy HH:mm")</span></div>
+                </div>
+                <div class="small mt-2">
+                    👤 <strong>@r.FullName</strong> · 📞 <a href="tel:@r.Phone">@r.Phone</a> · ✉️ @r.Email ·
+                    <a asp-controller="Reservations" asp-action="Detail" asp-route-id="@r.Id">@r.Code</a>
+                </div>
+            }
+            else if (Model.LocationName != null)
+            {
+                <div class="small mt-3 text-muted">
+                    🏢 @Model.LocationAddress @if (!string.IsNullOrEmpty(Model.LocationPhone)) { <span>· 📞 @Model.LocationPhone</span> }
+                </div>
+            }
+
+            @if (Model.NextReservation != null)
+            {
+                var n = Model.NextReservation;
+                <div class="next-res mt-3">
+                    ⏭️ Sıradaki rezervasyon: <a asp-controller="Reservations" asp-action="Detail" asp-route-id="@n.Id" class="fw-bold">@n.Code</a>
+                    · @n.FullName · @n.PickupDate.ToString("dd.MM.yyyy HH:mm") · @n.PickupLocationName
+                    <span class="badge text-bg-@n.StatusBadge">@n.StatusText</span>
+                </div>
+            }
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a asp-controller="Reservations" asp-action="Index" asp-route-CarId="@Model.Id" class="btn btn-sm btn-light">🧾 Tüm rezervasyonları</a>
+                <a asp-area="" asp-controller="Cars" asp-action="Detail" asp-route-id="@Model.Id" target="_blank" class="btn btn-sm btn-light">👁️ Sitede gör</a>
+                @if (isAdmin)
+                {
+                    <a asp-controller="Cars" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Düzenle</a>
+                }
+                @if (Model.State == AdimAkil.Services.CarState.InOffice || Model.State == AdimAkil.Services.CarState.Passive)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-dark" data-move-car="@Model.Id">🔁 Başka ofise transfer et</button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.History.Any())
+    {
+        <h6 class="mt-4 mb-2">🕘 Son hareketler</h6>
+        <div class="table-responsive">
+            <table class="table table-sm admin-table align-middle mb-0">
+                <thead><tr><th>Kod</th><th>Müşteri</th><th>Güzergâh</th><th>Tarih</th><th>Durum</th></tr></thead>
+                <tbody>
+                    @foreach (var h in Model.History)
+                    {
+                        <tr>
+                            <td><a asp-controller="Reservations" asp-action="Detail" asp-route-id="@h.Id">@h.Code</a></td>
+                            <td>@h.FullName</td>
+                            <td class="small">@h.PickupLocationName ➜ @h.ReturnLocationName</td>
+                            <td class="small">@h.PickupDate.ToString("dd.MM.yy") – @h.ReturnDate.ToString("dd.MM.yy")</td>
+                            <td><span class="badge text-bg-@h.StatusBadge">@h.StatusText</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

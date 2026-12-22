@@ -1,0 +1,127 @@
+@model AdminCarTrackViewModel
+@{
+    ViewData["Title"] = "Araç Nerede? · Plaka Sorgula";
+}
+<div class="track-search admin-card mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-lg-7">
+            <h4 class="mb-1">📍 Plakayı yaz, aracın nerede olduğunu anında gör</h4>
+            <p class="text-muted small mb-0">Yazmaya başladığında AJAX ile eşleşen araçlar listelenir; tam plaka eşleşmesinde araç kartı otomatik açılır. Boşluk ve büyük/küçük harf fark etmez (34abc123 = 34 ABC 123).</p>
+        </div>
+        <div class="col-lg-5">
+            <div class="plate-search">
+                <span class="plate-tr">TR</span>
+                <input type="search" id="plateInput" class="form-control form-control-lg" value="@Model.Plate" placeholder="34 ABC 123" autocomplete="off" autofocus
+                       data-suggest-url="@Url.Action("Suggest")" data-locate-url="@Url.Action("Locate")" />
+            </div>
+            <div class="plate-suggest" id="plateSuggest"></div>
+        </div>
+    </div>
+</div>
+
+<div id="trackResult" class="mb-4">
+    @if (Model.Result != null)
+    {
+        <partial name="_CarStatus" model="Model.Result" />
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Plate))
+    {
+        <div class="alert alert-warning">"<strong>@Model.Plate</strong>" plakalı araç bulunamadı. Plakayı kontrol edip tekrar deneyin.</div>
+    }
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="kpi kpi-dark"><span class="kpi-icon">🚗</span><div><small>Toplam araç</small><strong>@Model.TotalCount</strong></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-lime"><span class="kpi-icon">🅿️</span><div><small>Ofiste / otoparkta</small><strong>@Model.InOfficeCount</strong></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-blue"><span class="kpi-icon">🛣️</span><div><small>Müşteride (kirada)</small><strong>@Model.RentedCount</strong></div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi kpi-orange"><span class="kpi-icon">⏰</span><div><small>İadesi gecikmiş</small><strong>@Model.OverdueCount</strong></div></div></div>
+</div>
+
+<div class="admin-card mb-4">
+    <div class="admin-card-head flex-wrap gap-2">
+        <h5 class="mb-0">🗺️ Lokasyon panosu</h5>
+        <form method="get" class="d-flex gap-2">
+            <input type="hidden" name="plate" value="@Model.Plate" />
+            <select name="city" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Tüm iller</option>
+                @foreach (var c in Model.Cities) { <option value="@c" selected="@(Model.City == c)">@c</option> }
+            </select>
+        </form>
+    </div>
+
+    @if (Model.OnTheRoad.Any())
+    {
+        <div class="board-col road mb-3">
+            <div class="board-head"><strong>🛣️ Yolda / müşteride</strong><span class="badge text-bg-info">@Model.OnTheRoad.Count</span></div>
+            <div class="board-cars">
+                @foreach (var c in Model.OnTheRoad)
+                {
+                    <button type="button" class="board-car state-@c.StateBadge" data-locate="@c.Id" title="@c.WhereText">
+                        <span class="plate plate-sm">@c.Plate</span>
+                        <span class="small">@c.FullName</span>
+                        <span class="small text-muted">→ @c.ActiveRental?.ReturnLocationName · @c.ActiveRental?.ReturnDate.ToString("dd.MM HH:mm")</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="board-grid">
+        @foreach (var b in Model.Board)
+        {
+            <div class="board-col @(b.Cars.Any() ? "" : "empty")">
+                <div class="board-head">
+                    <div>
+                        <strong>@(b.Location.IsAirport ? "✈️" : "🏢") @b.Location.Name</strong>
+                        <div class="small text-muted">@b.Location.City @(string.IsNullOrEmpty(b.Location.Code) ? "" : "· " + b.Location.Code)</div>
+                    </div>
+                    <span class="badge text-bg-dark">@b.Cars.Count</span>
+                </div>
+                <div class="board-cars">
+                    @foreach (var c in b.Cars)
+                    {
+                        <button type="button" class="board-car state-@c.StateBadge" data-locate="@c.Id" title="@c.FullName · @c.StateText">
+                            <span class="plate plate-sm">@c.Plate</span>
+                            <span class="small"><span class="color-dot" style="background:@c.ColorHex"></span>@c.FullName</span>
+                        </button>
+                    }
+                    @if (!b.Cars.Any())
+                    {
+                        <span class="small text-muted">Bu noktada araç yok.</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Unassigned.Any())
+    {
+        <div class="alert alert-secondary mt-3 mb-0 small">
+            Lokasyonu atanmamış araçlar:
+            @foreach (var c in Model.Unassigned) { <span class="plate plate-sm me-1">@c.Plate</span> }
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="moveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="moveForm" data-url="@Url.Action("Move")">
+            <div class="modal-header"><h5 class="modal-title">🔁 Aracı başka ofise transfer et</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="id" />
+                <label class="form-label">Yeni lokasyon</label>
+                <select name="locationId" class="form-select" required>
+                    @foreach (var b in Model.Board.OrderBy(x => x.Location.City).ThenBy(x => x.Location.Name))
+                    {
+                        <option value="@b.Location.Id">@b.Location.City · @b.Location.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Vazgeç</button><button class="btn btn-aa" type="submit">Transfer et</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>AdminTrack.init();</script>
+}

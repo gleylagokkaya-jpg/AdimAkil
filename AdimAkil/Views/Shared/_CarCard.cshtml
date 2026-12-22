@@ -1,7 +1,6 @@
-@model Car
+@model CarCardViewModel
 @{
-    var query = ViewData["Query"] as string ?? string.Empty;
-    var detailUrl = Url.Action("Detail", "Cars", new { id = Model.Id }) + query;
+    var detailUrl = Url.Action("Detail", "Cars", new { area = "", id = Model.Id }) + Model.DetailQuery;
 }
 <div class="col-sm-6 col-lg-4 col-xl-3 reveal">
     <article class="car-card h-100">
@@ -10,19 +9,23 @@
             {
                 <span class="car-badge">⭐ Öne çıkan</span>
             }
-            <span class="car-cat">@Model.Category?.Icon @Model.Category?.Name</span>
-            <partial name="_CarVisual" model="Model" />
+            <span class="car-cat">@Model.CategoryIcon @Model.CategoryName</span>
+            <partial name="_CarVisual" model="Model.Visual" />
         </a>
         <div class="car-card-body">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="car-brand">@Model.Brand?.Name</div>
+                    <div class="car-brand">@Model.BrandName</div>
                     <h3 class="car-model"><a href="@detailUrl">@Model.Model</a></h3>
                 </div>
                 <span class="year-pill">@Model.Year</span>
             </div>
             <div class="color-row">
                 <span class="color-dot" style="background:@Model.ColorHex"></span>@Model.Color
+                @if (!string.IsNullOrEmpty(Model.LocationCity))
+                {
+                    <span class="car-where" title="@Model.LocationName">📍 @Model.LocationCity</span>
+                }
             </div>
             <ul class="spec-list">
                 <li title="Yakıt">@Lookups.FuelIcon(Model.FuelType) @Model.FuelType</li>

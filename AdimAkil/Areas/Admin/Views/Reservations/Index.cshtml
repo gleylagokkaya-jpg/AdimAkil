@@ -1,27 +1,50 @@
-@model List<Reservation>
+@model AdminReservationListViewModel
 @{
     ViewData["Title"] = "Rezervasyonlar";
-    ReservationStatus? current = ViewBag.Status;
-    var counts = ViewBag.Counts as Dictionary<ReservationStatus, int> ?? new();
-    var all = counts.Values.Sum();
+    var all = Model.Counts.Values.Sum();
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    string D(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? "";
 }
 <div class="status-tabs mb-3">
-    <a asp-action="Index" class="@(current == null ? "active" : "")">Tümü <span>@all</span></a>
+    <a asp-action="Index" asp-route-Q="@Model.Q" asp-route-From="@D(Model.From)" asp-route-To="@D(Model.To)" asp-route-LocationId="@Model.LocationId" asp-route-CarId="@Model.CarId"
+       class="@(Model.Status == null ? "active" : "")">Tümü <span>@all</span></a>
     @foreach (ReservationStatus s in Enum.GetValues(typeof(ReservationStatus)))
     {
-        <a asp-action="Index" asp-route-status="@((int)s)" class="@(current == s ? "active" : "")">@s.ToText() <span>@(counts.TryGetValue(s, out var c) ? c : 0)</span></a>
+        <a asp-action="Index" asp-route-Status="@s" asp-route-Q="@Model.Q" asp-route-From="@D(Model.From)" asp-route-To="@D(Model.To)" asp-route-LocationId="@Model.LocationId" asp-route-CarId="@Model.CarId"
+           class="@(Model.Status == s ? "active" : "")">@s.ToText() <span>@(Model.Counts.TryGetValue(s, out var c) ? c : 0)</span></a>
     }
 </div>
 <div class="admin-card">
-    <div class="admin-card-head">
-        <form method="get" class="d-flex gap-2">
-            @if (current != null) { <input type="hidden" name="status" value="@((int)current)" /> }
-            <input type="search" name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Kod, müşteri, e-posta…" style="width:260px" />
-            <button class="btn btn-sm btn-light">Ara</button>
-        </form>
-        <span class="small text-muted">Durumu listeden değiştirdiğinizde AJAX ile kaydedilir.</span>
+    <form method="get" class="filter-bar mb-3">
+        @if (Model.Status != null) { <input type="hidden" name="Status" value="@Model.Status" /> }
+        @if (Model.CarId > 0) { <input type="hidden" name="CarId" value="@Model.CarId" /> }
+        <input type="search" name="Q" value="@Model.Q" class="form-control form-control-sm" placeholder="Kod, müşteri, e-posta, telefon, plaka…" style="max-width:260px" />
+        <label class="small text-muted">Alış:</label>
+        <input type="date" name="From" value="@D(Model.From)" class="form-control form-control-sm" style="max-width:150px" />
+        <span class="small">–</span>
+        <input type="date" name="To" value="@D(Model.To)" class="form-control form-control-sm" style="max-width:150px" />
+        <select name="LocationId" class="form-select form-select-sm" style="max-width:220px">
+            <option value="">Tüm lokasyonlar</option>
+            @foreach (var l in Model.Locations) { <option value="@l.Id" selected="@(Model.LocationId == l.Id)">@l.City · @l.Name</option> }
+        </select>
+        <select name="Sort" class="form-select form-select-sm" style="max-width:170px">
+            <option value="">En yeni kayıt</option>
+            <option value="pickup" selected="@(Model.Sort == "pickup")">Alış tarihi (yakın)</option>
+            <option value="pickup_desc" selected="@(Model.Sort == "pickup_desc")">Alış tarihi (uzak)</option>
+            <option value="total" selected="@(Model.Sort == "total")">Tutar (yüksek)</option>
+        </select>
+        <button class="btn btn-sm btn-aa">Filtrele</button>
+        <a asp-action="Index" class="btn btn-sm btn-link">Temizle</a>
+    </form>
+    @if (!string.IsNullOrEmpty(Model.CarPlate))
+    {
+        <div class="alert alert-info py-2 small">🚗 <span class="plate plate-sm">@Model.CarPlate</span> plakalı aracın rezervasyonları gösteriliyor. <a asp-action="Index">Tümünü göster</a></div>
+    }
+    <div class="d-flex justify-content-between small text-muted mb-2">
+        <span><strong>@Model.Reservations.Count</strong> kayıt · İptaller hariç toplam: <strong>@Model.FilteredTotal.ToString("N0") ₺</strong></span>
+        <span>Durumu listeden değiştirdiğinizde AJAX ile kaydedilir, panele SignalR bildirimi gider.</span>
     </div>
-    @if (!Model.Any())
+    @if (!Model.Reservations.Any())
     {
         <div class="alert alert-info mb-0">Bu filtreye uygun rezervasyon yok.</div>
     }
@@ -31,17 +54,20 @@
             <table class="table admin-table align-middle">
                 <thead><tr><th>Kod</th><th>Müşteri</th><th>Araç</th><th>Güzergâh</th><th>Tarih</th><th>Tutar</th><th style="width:170px">Durum</th><th class="text-end">İşlemler</th></tr></thead>
                 <tbody>
-                    @foreach (var r in Model)
+                    @foreach (var r in Model.Reservations)
                     {
                         <tr>
                             <td><a asp-action="Detail" asp-route-id="@r.Id" class="fw-bold">@r.Code</a><div class="small text-muted">@r.CreatedAt.ToString("dd.MM.yyyy HH:mm")</div></td>
                             <td>@r.FullName<div class="small text-muted">@r.Email</div></td>
-                            <td><span class="color-dot" style="background:@r.Car?.ColorHex"></span>@r.Car?.FullName</td>
-                            <td class="small">@r.PickupLocation?.Name<br />➜ @r.ReturnLocation?.Name</td>
+                            <td>
+                                <a asp-controller="Cars" asp-action="Track" asp-route-plate="@r.CarPlate" class="plate plate-sm text-decoration-none">@r.CarPlate</a>
+                                <div class="small"><span class="color-dot" style="background:@r.CarColorHex"></span>@r.CarFullName</div>
+                            </td>
+                            <td class="small">@r.PickupLocationName<br />➜ @r.ReturnLocationName</td>
                             <td class="small">@r.PickupDate.ToString("dd.MM.yyyy HH:mm")<br />@r.ReturnDate.ToString("dd.MM.yyyy HH:mm") <span class="text-muted">(@r.TotalDays gün)</span></td>
                             <td class="fw-bold">@r.TotalPrice.ToString("N0") ₺</td>
                             <td>
-                                <select class="form-select form-select-sm status-select status-@r.Status.ToBadge()" data-ajax-status="@Url.Action("ChangeStatus", new { id = r.Id })">
+                                <select class="form-select form-select-sm status-select status-@r.StatusBadge" data-ajax-status="@Url.Action("ChangeStatus", new { id = r.Id })">
                                     @foreach (ReservationStatus s in Enum.GetValues(typeof(ReservationStatus)))
                                     {
                                         <option value="@((int)s)" selected="@(r.Status == s)">@s.ToText()</option>
@@ -50,7 +76,10 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 <a asp-action="Detail" asp-route-id="@r.Id" class="btn btn-light btn-sm">Detay</a>
-                                <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = r.Id })" data-confirm="@r.Code kodlu rezervasyon silinsin mi?">Sil</button>
+                                @if (isAdmin)
+                                {
+                                    <button type="button" class="btn btn-danger btn-sm" data-ajax-delete="@Url.Action("Delete", new { id = r.Id })" data-confirm="@r.Code kodlu rezervasyon silinsin mi?">Sil</button>
+                                }
                             </td>
                         </tr>
                     }

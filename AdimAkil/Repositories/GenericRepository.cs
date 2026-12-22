@@ -4,18 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AdimAkil.Repositories
 {
-    /// <summary>
-    /// Tüm tablolar için ortak CRUD işlemleri (Repository deseni).
-    /// Hocamızın ProductRepository örneğindeki GetList / GetById / Add / Update / Delete
-    /// metotları burada generic hale getirilip Entity Framework Core ile SQL Server'a bağlandı.
-    /// </summary>
     public class GenericRepository<T> where T : class
     {
         protected readonly AppDbContext _context;
         protected readonly DbSet<T> _dbSet;
-
-        // Güncellemede formdan gelmeyen, korunması gereken alanlar
-        private static readonly string[] ProtectedProperties = { "CreatedAt", "ViewCount", "PasswordHash" };
 
         public GenericRepository(AppDbContext context)
         {
@@ -56,23 +48,10 @@ namespace AdimAkil.Repositories
 
         public virtual void Update(T entity)
         {
-            var idValue = typeof(T).GetProperty("Id")?.GetValue(entity);
-            if (idValue is not int id) return;
-
-            var existing = _dbSet.Find(id);
-            if (existing == null) return;
-
-            var entry = _context.Entry(existing);
-            entry.CurrentValues.SetValues(entity);
-            foreach (var name in ProtectedProperties)
-            {
-                if (entry.Metadata.FindProperty(name) != null)
-                    entry.Property(name).IsModified = false;
-            }
+            _dbSet.Update(entity);
             _context.SaveChanges();
         }
 
-        /// <summary>Kaydı siler. İlişkili kayıt varsa (ör. rezervasyonu olan araç) false döner.</summary>
         public virtual bool Delete(int id)
         {
             var entity = _dbSet.Find(id);

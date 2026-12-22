@@ -1,7 +1,7 @@
-@model ContactMessage
+@model ContactViewModel
 @{
     ViewData["Title"] = "İletişim";
-    var offices = ViewBag.Offices as List<Location> ?? new();
+    var offices = Model.Offices;
 }
 <section class="page-hero">
     <div class="container">
